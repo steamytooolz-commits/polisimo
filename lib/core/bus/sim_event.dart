@@ -141,6 +141,46 @@ class EventTypes {
   static const appointed = 'Appointed';
   static const cronyExposed = 'CronyExposed';
 
+  // People (life-like NPCs)
+  static const personPromoted = 'PersonPromoted';
+  static const personSetback = 'PersonSetback';
+  static const personRetired = 'PersonRetired';
+  static const personIllness = 'PersonIllness';
+  static const personDied = 'PersonDied';
+  static const personMarried = 'PersonMarried';
+  static const personLeak = 'PersonLeak';
+  static const personFavour = 'PersonFavour';
+  static const personThreat = 'PersonThreat';
+  static const personEndorsement = 'PersonEndorsement';
+  static const personUltimatum = 'PersonUltimatum';
+  static const gossipSpread = 'GossipSpread';
+
+  // Campaign
+  static const campaignEvent = 'CampaignEvent';
+  static const campaignPoll = 'CampaignPoll';
+  static const campaignSpend = 'CampaignSpend';
+  static const campaignFinished = 'CampaignFinished';
+  static const campaignStartRequested = 'CampaignStartRequested';
+  static const byElectionCalled = 'ByElectionCalled';
+  static const hungParliament = 'HungParliament';
+  static const coalitionFailed = 'CoalitionFailed';
+  static const leadershipSpill = 'LeadershipSpill';
+
+  // Offices
+  static const officeAdopted = 'OfficeAdopted';
+  static const officeSeek = 'OfficeSeek';
+  static const budgetAllocated = 'BudgetAllocated';
+  static const serviceCollapse = 'ServiceCollapse';
+  static const departmentTargetMet = 'DepartmentTargetMet';
+  static const ministerBlamed = 'MinisterBlamed';
+  static const crisisStarted = 'CrisisStarted';
+  static const crisisWorsened = 'CrisisWorsened';
+
+  // Press
+  static const scandalEscalated = 'ScandalEscalated';
+  static const scandalSurvived = 'ScandalSurvived';
+  static const scandalDamaged = 'ScandalDamaged';
+
   // Meta
   static const stateLoaded = 'StateLoaded';
   static const achievementUnlocked = 'AchievementUnlocked';

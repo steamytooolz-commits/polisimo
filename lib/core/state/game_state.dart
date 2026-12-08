@@ -14,7 +14,11 @@ import '../../modules/legislature/legislature_state.dart';
 import '../../modules/media/media_state.dart';
 import '../../modules/parties/party_state.dart';
 import '../../modules/patronage/patronage_state.dart';
+import '../../modules/campaign/campaign_state.dart';
+import '../../modules/offices/office_state.dart';
+import '../../modules/people/people_state.dart';
 import '../../modules/persona/persona_state.dart';
+import '../../modules/press/press_state.dart';
 import '../../modules/relationships/relationship_state.dart';
 import '../../modules/security/security_state.dart';
 
@@ -70,9 +74,16 @@ class GameState {
   IntelligenceState intelligence;
   PatronageState patronage;
   LegacyState legacy;
+  PeopleState people;
+  CampaignState campaign;
+  OfficeState office;
+  PressState press;
 
   List<DecisionCard> pendingCards;
   List<ChronicleEntry> chronicle;
+
+  /// Authored story cards already used, so they never repeat in one career.
+  List<String> storySeen;
   Map<String, Object?> rngStreams;
   int version;
 
@@ -92,17 +103,27 @@ class GameState {
     required this.intelligence,
     required this.patronage,
     required this.legacy,
+    PeopleState? people,
+    CampaignState? campaign,
+    OfficeState? office,
+    PressState? press,
     this.tick = 0,
     this.difficulty = Difficulty.normal,
     this.ironman = false,
     GameClock? clock,
     List<DecisionCard>? pendingCards,
     List<ChronicleEntry>? chronicle,
+    List<String>? storySeen,
     Map<String, Object?>? rngStreams,
     this.version = 1,
   })  : clock = clock ?? GameClock(),
+        people = people ?? PeopleState(),
+        campaign = campaign ?? CampaignState(),
+        office = office ?? OfficeState(),
+        press = press ?? PressState(),
         pendingCards = pendingCards ?? [],
         chronicle = chronicle ?? [],
+        storySeen = storySeen ?? [],
         rngStreams = rngStreams ?? {};
 
   int get year => clock.year;
@@ -159,8 +180,13 @@ class GameState {
         'intelligence': intelligence.toJson(),
         'patronage': patronage.toJson(),
         'legacy': legacy.toJson(),
+        'people': people.toJson(),
+        'campaign': campaign.toJson(),
+        'office': office.toJson(),
+        'press': press.toJson(),
         'pendingCards': pendingCards.map((c) => c.toJson()).toList(),
         'chronicle': chronicle.map((c) => c.toJson()).toList(),
+        'storySeen': storySeen,
         'rngStreams': rngStreams,
       };
 
@@ -190,12 +216,17 @@ class GameState {
       intelligence: IntelligenceState.fromJson(section('intelligence')),
       patronage: PatronageState.fromJson(section('patronage')),
       legacy: LegacyState.fromJson(section('legacy')),
+      people: PeopleState.fromJson(section('people')),
+      campaign: CampaignState.fromJson(section('campaign')),
+      office: OfficeState.fromJson(section('office')),
+      press: PressState.fromJson(section('press')),
       pendingCards: ((json['pendingCards'] as List?) ?? const [])
           .map((e) => DecisionCard.fromJson(Map<String, Object?>.from(e as Map)))
           .toList(),
       chronicle: ((json['chronicle'] as List?) ?? const [])
           .map((e) => ChronicleEntry.fromJson(Map<String, Object?>.from(e as Map)))
           .toList(),
+      storySeen: ((json['storySeen'] as List?) ?? const []).map((e) => e.toString()).toList(),
       rngStreams: Map<String, Object?>.from((json['rngStreams'] as Map?) ?? const {}),
     );
   }

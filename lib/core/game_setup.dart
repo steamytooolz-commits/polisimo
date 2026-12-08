@@ -3,6 +3,7 @@ import 'module.dart';
 import 'simulation.dart';
 import 'state/game_state.dart';
 import '../modules/calendar/calendar_module.dart';
+import '../modules/campaign/campaign_module.dart';
 import '../modules/corruption/corruption_module.dart';
 import '../modules/diplomacy/diplomacy_module.dart';
 import '../modules/economy/economy_module.dart';
@@ -12,11 +13,15 @@ import '../modules/legacy/legacy_module.dart';
 import '../modules/legislature/legislature_module.dart';
 import '../modules/media/media_module.dart';
 import '../modules/negotiation/negotiation_module.dart';
+import '../modules/offices/office_module.dart';
 import '../modules/parties/party_module.dart';
+import '../modules/people/people_module.dart';
 import '../modules/patronage/patronage_module.dart';
 import '../modules/persona/persona_module.dart';
+import '../modules/press/press_module.dart';
 import '../modules/relationships/relationship_module.dart';
 import '../modules/security/security_module.dart';
+import '../modules/story/story_module.dart';
 
 /// The one place modules are registered. Order is the tick order.
 class GameSetup {
@@ -24,17 +29,22 @@ class GameSetup {
         CalendarModule(),
         PersonaModule(),
         RelationshipModule(),
+        PeopleModule(),
         PartiesModule(),
+        OfficeModule(),
         ElectionsModule(),
+        CampaignModule(),
         LegislatureModule(),
         EconomyModule(),
         MediaModule(),
+        StoryModule(),
         CorruptionModule(),
         SecurityModule(),
         DiplomacyModule(),
         IntelligenceModule(),
         PatronageModule(),
         NegotiationModule(),
+        PressModule(),
         LegacyModule(),
       ];
 

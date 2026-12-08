@@ -121,6 +121,53 @@ class EventText {
         return 'A summit was held.$suffix';
       case EventTypes.diplomacyShift:
         return 'Diplomatic shift.$suffix';
+      case EventTypes.personPromoted:
+        return '${event.str('name')} is now ${event.str('career').toLowerCase()}.';
+      case EventTypes.personSetback:
+        return '${event.str('name')} was passed over for promotion.';
+      case EventTypes.personRetired:
+        return '${event.str('name')} left public life.';
+      case EventTypes.personDied:
+        return '${event.str('name')} died at ${event.n('age').toInt()}.';
+      case EventTypes.personMarried:
+        return '${event.str('name')} married ${event.str('partner')}.';
+      case EventTypes.personLeak:
+        return '${event.str('name')} briefed the press.';
+      case EventTypes.personUltimatum:
+        return '${event.str('name')} demands ${event.str('demand')}.';
+      case EventTypes.gossipSpread:
+        return event.str('text');
+      case EventTypes.campaignFinished:
+        return event.flag('won')
+            ? 'You won the ${event.str('office')} campaign, ${event.n('wardsWon')} wards.'
+            : 'You lost the ${event.str('office')} campaign.';
+      case EventTypes.campaignPoll:
+        return 'Poll: ${event.n('polling').toStringAsFixed(1)} percent, plus or minus '
+            '${event.n('moe').toStringAsFixed(1)}.';
+      case EventTypes.hungParliament:
+        return 'Hung parliament. You must negotiate to govern.';
+      case EventTypes.byElectionCalled:
+        return 'A by-election has been called.';
+      case EventTypes.leadershipSpill:
+        return event.flag('won') ? 'You survived a leadership spill.' : 'You lost a leadership spill.';
+      case EventTypes.coalitionFailed:
+        return 'Coalition talks failed.';
+      case EventTypes.officeAdopted:
+        return 'You took up the ${event.str('office')} post.';
+      case EventTypes.serviceCollapse:
+        return 'City services are failing.';
+      case EventTypes.crisisStarted:
+        return 'Crisis: ${event.str('title')}.';
+      case EventTypes.departmentTargetMet:
+        return '${event.str('department')} met its target.';
+      case EventTypes.scandalEscalated:
+        return 'Scandal stage ${event.n('stage').toInt()}: ${event.str('title')}.';
+      case EventTypes.scandalSurvived:
+        return 'You survived the ${event.str('title')} affair.';
+      case EventTypes.scandalDamaged:
+        return 'The ${event.str('title')} affair damaged you.';
+      case EventTypes.skillLearned:
+        return 'Perk taken: ${event.str('name')}.';
       case EventTypes.achievementUnlocked:
         return 'Achievement: ${event.str('label')}.';
       case EventTypes.gameOver:

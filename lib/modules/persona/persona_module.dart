@@ -1,6 +1,7 @@
 import '../../core/bus/sim_event.dart';
 import '../../core/decision_card.dart';
 import '../../core/module.dart';
+import '../../data/perks.dart';
 import 'persona_state.dart';
 
 /// Body, wallet, reputation and the career ladder.
@@ -124,6 +125,9 @@ class PersonaModule extends SimModule {
     if (ctx.week % 3 != 0) return;
     final p = ctx.persona;
     final id = 'life_${ctx.tick}_${ctx.week}';
+    if (p.skillPoints > 0 && ctx.week % 9 == 0) {
+      ctx.note('You have ${p.skillPoints} skill point(s) to spend. Open Perks.');
+    }
 
     if (p.stress > 55 || p.health < 45) {
       ctx.offerCard(DecisionCard(
@@ -222,6 +226,64 @@ class PersonaModule extends SimModule {
     ];
     final chosen = ctx.rng.chance(0.35 + (age > 50 ? 0.2 : 0)) ? cards[1] : cards[0];
     ctx.offerCard(chosen);
+  }
+
+  @override
+  bool handleAction(SimContext ctx, String action, Map<String, Object?> args) {
+    if (action != 'learnPerk') return false;
+    final perk = perkById(args['perkId'] as String? ?? '');
+    if (perk == null) return true;
+    final p = ctx.persona;
+    if (p.perks.contains(perk.id)) return true;
+    if (p.skillPoints <= 0) {
+      ctx.note('You have no skill points. Win something first.');
+      return true;
+    }
+    for (final required in perk.requires) {
+      if (!p.perks.contains(required)) {
+        ctx.note('That perk needs another one first.');
+        return true;
+      }
+    }
+    p.skillPoints -= 1;
+    p.perks.add(perk.id);
+    perk.deltas.forEach((key, value) {
+      switch (key) {
+        case 'p.charisma':
+          p.charisma = SimContext.clamp(p.charisma + value, 0, 100);
+        case 'p.intellect':
+          p.intellect = SimContext.clamp(p.intellect + value, 0, 100);
+        case 'p.integrity':
+          p.integrity = SimContext.clamp(p.integrity + value, 0, 100);
+        case 'p.ruthlessness':
+          p.ruthlessness = SimContext.clamp(p.ruthlessness + value, 0, 100);
+        case 'p.health':
+          p.health = SimContext.clamp(p.health + value, 0, 100);
+        case 'p.mental':
+          p.mentalHealth = SimContext.clamp(p.mentalHealth + value, 0, 100);
+        case 'p.approval':
+          p.approval = SimContext.clamp(p.approval + value, 0, 100);
+        case 'p.fame':
+          p.fame = SimContext.clamp(p.fame + value, 0, 100);
+        case 'p.influence':
+          p.influence = SimContext.clamp(p.influence + value, 0, 100);
+        case 'party.standing':
+          ctx.parties.standing = SimContext.clamp(ctx.parties.standing + value, 0, 100);
+        case 'party.discipline':
+          ctx.parties.discipline = SimContext.clamp(ctx.parties.discipline + value, 0, 100);
+        case 'media.press':
+          ctx.media.pressRelations = SimContext.clamp(ctx.media.pressRelations + value, 0, 100);
+        default:
+          if (key.startsWith('skill:')) {
+            final name = key.substring(6);
+            p.skills[name] = SimContext.clamp(p.skill(name) + value, 0, 100);
+          }
+      }
+    });
+    ctx.emit(EventTypes.skillLearned, data: {'id': perk.id, 'name': perk.name});
+    ctx.unlock('perk_${perk.id}', 'Took the ${perk.name} perk');
+    ctx.note('You trained: ${perk.name}. ${perk.effect}');
+    return true;
   }
 
   @override

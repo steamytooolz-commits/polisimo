@@ -11,7 +11,11 @@ import '../modules/intelligence/intelligence_state.dart';
 import '../modules/legacy/legacy_state.dart';
 import '../modules/legislature/legislature_state.dart';
 import '../modules/media/media_state.dart';
+import '../modules/campaign/campaign_state.dart';
+import '../modules/offices/office_state.dart';
 import '../modules/parties/party_state.dart';
+import '../modules/people/people_state.dart';
+import '../modules/press/press_state.dart';
 import '../modules/patronage/patronage_state.dart';
 import '../modules/persona/persona_state.dart';
 import '../modules/relationships/relationship_state.dart';
@@ -76,6 +80,10 @@ class SimContext {
   IntelligenceState get intelligence => state.intelligence;
   PatronageState get patronage => state.patronage;
   LegacyState get legacy => state.legacy;
+  PeopleState get people => state.people;
+  CampaignState get campaign => state.campaign;
+  OfficeState get office => state.office;
+  PressState get press => state.press;
 
   void emit(String type, {Map<String, Object?> data = const {}, String? because}) {
     outbox.add(SimEvent(type, tick: tick, data: data, because: because));

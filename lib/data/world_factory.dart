@@ -9,13 +9,18 @@ import '../modules/elections/election_state.dart';
 import '../modules/intelligence/intelligence_state.dart';
 import '../modules/legacy/legacy_state.dart';
 import '../modules/legislature/legislature_state.dart';
+import '../modules/campaign/campaign_state.dart';
 import '../modules/media/media_state.dart';
+import '../modules/offices/office_state.dart';
 import '../modules/parties/party_state.dart';
+import '../modules/people/people_state.dart';
+import '../modules/press/press_state.dart';
 import '../modules/patronage/patronage_state.dart';
 import '../modules/persona/persona_state.dart';
 import '../modules/relationships/relationship_state.dart';
 import '../modules/security/security_state.dart';
 import 'character_options.dart';
+import 'people_factory.dart';
 
 class NewGameConfig {
   final String playerName;
@@ -143,6 +148,10 @@ class WorldFactory {
       intelligence: IntelligenceState(),
       patronage: PatronageState(),
       legacy: LegacyState(),
+      people: PeopleState(people: buildPeople(rng, parties, config.partyId)),
+      campaign: CampaignState()..setPlayerParty(config.partyId),
+      office: OfficeState(office: Office.partyWorker.name),
+      press: PressState(),
     )..log('world', 'You joined the ${parties.firstWhere((p) => p.id == config.partyId).name} '
         'as a party worker in ${region.name}.')
      ..log('world', 'Difficulty: ${config.difficulty.label}. Seed: ${config.seedPhrase}.');

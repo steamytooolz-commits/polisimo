@@ -1,4 +1,5 @@
 import 'module.dart';
+import '../modules/people/people_state.dart';
 import '../modules/persona/persona_state.dart';
 import 'state/game_state.dart';
 
@@ -33,6 +34,12 @@ class EffectsApplier {
 
   static int _value(GameState s, String key) {
     final p = s.persona;
+    if (key.startsWith('perk:')) {
+      return p.perks.contains(key.substring(5)) ? 1 : 0;
+    }
+    if (key.startsWith('skill:')) {
+      return p.skill(key.substring(6));
+    }
     if (key.startsWith('stat:')) {
       return switch (key.substring(5)) {
         'charisma' => p.charisma,
@@ -186,6 +193,9 @@ class EffectsApplier {
       case 'legacy.score':
         ctx.legacy.score += v;
         return;
+      case 'campaign.momentum':
+        ctx.campaign.momentum = clampInt(ctx.campaign.momentum + v);
+        return;
       case 'rel.marriage':
         ctx.relationships.marriageTension = clampInt(ctx.relationships.marriageTension + v);
         return;
@@ -193,12 +203,47 @@ class EffectsApplier {
         break;
     }
 
+    if (key.startsWith('skill:')) {
+      final name = key.substring(6);
+      p.skills[name] = clampInt(p.skill(name) + v);
+      return;
+    }
+    if (key.startsWith('person.')) {
+      _applyPerson(ctx, key, v);
+      return;
+    }
     if (key.startsWith('rel.')) {
       _applyRelationship(ctx, key, v);
       return;
     }
     if (key.startsWith('faction.')) {
       _applyFaction(ctx, key, v);
+    }
+  }
+
+  static void _applyPerson(SimContext ctx, String key, int v) {
+    final parts = key.split('.');
+    if (parts.length != 3) return;
+    final person = ctx.people.byId(parts[1]);
+    if (person == null || !person.alive) return;
+    switch (parts[2]) {
+      case 'opinion':
+        person.opinion = (person.opinion + v).clamp(-100, 100);
+        if (v != 0) {
+          person.remember(MemoryEntry(
+            year: ctx.year,
+            week: ctx.week,
+            text: v > 0 ? 'You did something for him.' : 'You did something to him.',
+            delta: v,
+            kind: 'act',
+          ));
+        }
+      case 'power':
+        person.power = clampInt(person.power + v);
+      case 'threat':
+        person.threat = clampInt(person.threat + v);
+      case 'goal':
+        person.goalProgress = clampInt(person.goalProgress + v);
     }
   }
 
@@ -278,6 +323,7 @@ class EffectsApplier {
       'approval': 'Approval',
       'influence': 'Influence',
       'officeRank': 'Office seniority',
+      'campaign.momentum': 'Campaign momentum',
     };
     final direct = staticLabels[key];
     if (direct != null) return direct;

@@ -103,6 +103,52 @@ const List<EncyclopediaEntry> encyclopedia = [
         'finds the list, then the media and prosecutors take an interest.',
   ),
   EncyclopediaEntry(
+    'People with lives',
+    'people',
+    'Twelve named public figures are alive at the start and between twelve and twenty at any '
+        'time. Each carries an identity, an ambition, a secret, a memory and an opinion of you '
+        'from -100 to +100. Their opinion is the sum of real memories: a bill you killed, a job '
+        'you handed out, a favour, a betrayal, a piece of gossip. They pursue a goal every four '
+        'weeks, so they can be promoted, ruined, married, widowed or dead without your help. '
+        'Gossip moves through their bonds, so reputation reaches the press before the press '
+        'reaches you.',
+  ),
+  EncyclopediaEntry(
+    'Campaigns and wards',
+    'campaign',
+    'A campaign runs for five or six weeks. Each week the poll moves with momentum, events and '
+        'noise, and the margin of error shrinks with ground game and endorsements. On polling day '
+        'every ward is counted separately: baseline lean, national swing, incumbency, ground '
+        'spend, endorsements, negativity, turnout and weather. The result screen shows the reason '
+        'for each ward. A campaign you lose can cost you the office you were defending.',
+  ),
+  EncyclopediaEntry(
+    'Offices and the ladder',
+    'offices',
+    'Each office is a different job. A mayor allocates a city budget and watches roads, housing, '
+        'safety and parks decay or recover. An MP clears a casework queue and does local favours. '
+        'A minister pushes a department target while blame accumulates. A leader manages factions, '
+        'whips and a spill risk. A president runs a cabinet and live crises. Requirements are '
+        'checked before you can enter each race, and losing can drop you back down a rung.',
+  ),
+  EncyclopediaEntry(
+    'The press archive',
+    'press',
+    'Every few weeks a headline about you is written into a permanent archive, kept by year and '
+        'taggable by career, scandal or life. Scandals build through four named stages over eight '
+        'weeks and then pay off: your integrity, influence and press relations decide whether the '
+        'story clears you or leaves a mark. When the run ends the archive is used to write your '
+        'obituary and a memoir by the person who liked you least.',
+  ),
+  EncyclopediaEntry(
+    'Perks',
+    'persona',
+    'Promotions give skill points. A perk is permanent: it raises a stat, unlocks a branch, or '
+        'changes which authored dilemmas appear. Orator, Fixer, Clean hands, Attack dog, '
+        'Constituency first, Media savvy, Numbers man, Machine politics, Iron constitution and '
+        'Safe pair of hands. Two careers on the same seed diverge on perks alone.',
+  ),
+  EncyclopediaEntry(
     'Legacy',
     'legacy',
     'Score combines bills, elections, years in office, approval, fame, reputation, assets, minus '
@@ -133,4 +179,11 @@ const List<AchievementDef> achievements = [
   AchievementDef('veteran', 'Veteran', 'Fought five elections.'),
   AchievementDef('famous', 'Household name', 'Reached fame 85.'),
   AchievementDef('rich', 'Comfortable', 'Assets of a million.'),
+  AchievementDef('byline', 'In the record', 'Collected 25 headlines in the press archive.'),
+  AchievementDef('campaigner', 'On the stump', 'Won a multi-week campaign ward by ward.'),
+  AchievementDef('coalition', 'Kingmaker', 'Formed a coalition after a hung parliament.'),
+  AchievementDef('mayor', 'City hall', 'Became mayor.'),
+  AchievementDef('minister', 'Department', 'Became a minister.'),
+  AchievementDef('memoir', 'Written by an enemy', 'Reached the end of a career that earned a memoir.'),
+  AchievementDef('gossip', 'The talk of the town', 'Was the subject of 10 pieces of gossip.'),
 ];

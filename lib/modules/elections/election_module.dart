@@ -229,6 +229,7 @@ class ElectionsModule extends SimModule {
   }
 
   void _resolveLocal(SimContext ctx, bool win, double share) {
+    if (ctx.tick - ctx.campaign.lastResolvedTick < 10) return;
     final office = ctx.persona.office;
     if (win && office.rank < Office.councillor.rank) {
       ctx.emit(EventTypes.promotionGained, data: {'to': 'councillor'});
@@ -252,6 +253,7 @@ class ElectionsModule extends SimModule {
     Party leader,
     String? rivalName,
   ) {
+    if (ctx.tick - ctx.campaign.lastResolvedTick < 10) return;
     final p = ctx.persona;
     final majority = mySeats > ctx.legislature.totalSeats ~/ 2;
     final isPlayerPartyLeading = leader.id == ctx.parties.playerPartyId;
