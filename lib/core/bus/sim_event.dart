@@ -1,0 +1,148 @@
+/// A simulation event. Modules publish these on the [EventBus] instead of
+/// calling each other, which is what makes decisions ripple across systems.
+///
+/// Kept as a small value type (type + payload) so events are cheap to create,
+/// trivially serialisable and easy to assert on in tests.
+class SimEvent {
+  final String type;
+  final int tick;
+  final Map<String, Object?> data;
+
+  /// Human readable reason supplied by the emitting module, e.g.
+  /// "bill passed with 212 votes". Shown in the "why did that happen" log.
+  final String? because;
+
+  const SimEvent(this.type, {this.tick = 0, this.data = const {}, this.because});
+
+  num n(String key) => (data[key] as num?) ?? 0;
+
+  double d(String key) => (data[key] as num?)?.toDouble() ?? 0;
+
+  String str(String key) => '${data[key] ?? ''}';
+
+  bool flag(String key) => data[key] == true;
+
+  SimEvent copyWithTick(int newTick) =>
+      SimEvent(type, tick: newTick, data: data, because: because);
+
+  Map<String, Object?> toJson() => {
+        'type': type,
+        'tick': tick,
+        'data': data,
+        if (because != null) 'because': because,
+      };
+
+  static SimEvent fromJson(Map<String, Object?> json) => SimEvent(
+        json['type'] as String? ?? 'Unknown',
+        tick: (json['tick'] as num?)?.toInt() ?? 0,
+        data: Map<String, Object?>.from(json['data'] as Map? ?? const {}),
+        because: json['because'] as String?,
+      );
+
+  @override
+  String toString() => because == null ? '$type($data)' : '$type($data) because $because';
+}
+
+/// Every event name used by the simulation. Central list so modules can
+/// subscribe without importing each other.
+class EventTypes {
+  // Calendar / career
+  static const weekAdvanced = 'WeekAdvanced';
+  static const yearEnded = 'YearEnded';
+  static const campaignStarted = 'CampaignStarted';
+  static const electionCalled = 'ElectionCalled';
+  static const promotionGained = 'PromotionGained';
+  static const demoted = 'Demoted';
+  static const fired = 'Fired';
+  static const resigned = 'Resigned';
+  static const ministerResigned = 'MinisterResigned';
+  static const retired = 'Retired';
+  static const death = 'Death';
+  static const healthCrisis = 'HealthCrisis';
+
+  // Persona / life
+  static const broke = 'Broke';
+  static const skillLearned = 'SkillLearned';
+
+  // Relationships
+  static const relationshipBetrayed = 'RelationshipBetrayed';
+  static const marriage = 'Marriage';
+  static const childBorn = 'ChildBorn';
+  static const npcDied = 'NpcDied';
+  static const npcScandal = 'NpcScandal';
+
+  // Parties
+  static const primaryHeld = 'PrimaryHeld';
+  static const partyLeaderElected = 'PartyLeaderElected';
+  static const factionSplit = 'FactionSplit';
+  static const whipIssued = 'WhipIssued';
+  static const coalitionFormed = 'CoalitionFormed';
+  static const dealStruck = 'DealStruck';
+
+  // Elections
+  static const electionHeld = 'ElectionHeld';
+  static const electionLost = 'ElectionLost';
+  static const electionWon = 'ElectionWon';
+  static const constituencyWon = 'ConstituencyWon';
+
+  // Legislature
+  static const billProposed = 'BillProposed';
+  static const billPassed = 'BillPassed';
+  static const billFailed = 'BillFailed';
+  static const billAmended = 'BillAmended';
+  static const filibuster = 'Filibuster';
+  static const budgetPassed = 'BudgetPassed';
+  static const voteWon = 'VoteWon';
+  static const voteLost = 'VoteLost';
+
+  // Economy
+  static const recessionStarted = 'RecessionStarted';
+  static const recessionEnded = 'RecessionEnded';
+  static const boomStarted = 'BoomStarted';
+  static const taxChanged = 'TaxChanged';
+  static const budgetCrisis = 'BudgetCrisis';
+  static const austerity = 'Austerity';
+
+  // Media
+  static const scandalExposed = 'ScandalExposed';
+  static const pressTurned = 'PressTurned';
+  static const interviewGiven = 'InterviewGiven';
+  static const leakPublished = 'LeakPublished';
+
+  // Corruption & law
+  static const bribeAccepted = 'BribeAccepted';
+  static const bribeRefused = 'BribeRefused';
+  static const investigationOpened = 'InvestigationOpened';
+  static const trialVerdict = 'TrialVerdict';
+  static const imprisoned = 'Imprisoned';
+  static const releasedFromPrison = 'ReleasedFromPrison';
+  static const pardoned = 'Pardoned';
+  static const assetsSeized = 'AssetsSeized';
+
+  // Security
+  static const protestStarted = 'ProtestStarted';
+  static const strikeStarted = 'StrikeStarted';
+  static const riotBrokeOut = 'RiotBrokeOut';
+  static const terrorAttack = 'TerrorAttack';
+  static const disaster = 'Disaster';
+  static const assassinationAttempted = 'AssassinationAttempted';
+  static const coupAttempted = 'CoupAttempted';
+
+  // Diplomacy
+  static const diplomacyShift = 'DiplomacyShift';
+  static const summitHeld = 'SummitHeld';
+  static const sanctionImposed = 'SanctionImposed';
+  static const warDeclared = 'WarDeclared';
+
+  // Intelligence & patronage
+  static const spyRecruited = 'SpyRecruited';
+  static const blackmailUsed = 'BlackmailUsed';
+  static const infoLeaked = 'InfoLeaked';
+  static const appointed = 'Appointed';
+  static const cronyExposed = 'CronyExposed';
+
+  // Meta
+  static const stateLoaded = 'StateLoaded';
+  static const achievementUnlocked = 'AchievementUnlocked';
+  static const gameOver = 'GameOver';
+}

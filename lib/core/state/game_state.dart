@@ -1,0 +1,208 @@
+import 'dart:convert';
+
+import '../clock/game_clock.dart';
+import '../decision_card.dart';
+import '../difficulty.dart';
+import '../rng/sim_rng.dart';
+import '../../modules/corruption/corruption_state.dart';
+import '../../modules/diplomacy/diplomacy_state.dart';
+import '../../modules/economy/economy_state.dart';
+import '../../modules/elections/election_state.dart';
+import '../../modules/intelligence/intelligence_state.dart';
+import '../../modules/legacy/legacy_state.dart';
+import '../../modules/legislature/legislature_state.dart';
+import '../../modules/media/media_state.dart';
+import '../../modules/parties/party_state.dart';
+import '../../modules/patronage/patronage_state.dart';
+import '../../modules/persona/persona_state.dart';
+import '../../modules/relationships/relationship_state.dart';
+import '../../modules/security/security_state.dart';
+
+/// One line in the history log. [cause] is what makes the "why" panel possible:
+/// it records the event or condition behind a change.
+class ChronicleEntry {
+  final int tick;
+  final String module;
+  final String text;
+  final String? cause;
+
+  const ChronicleEntry({
+    required this.tick,
+    required this.module,
+    required this.text,
+    this.cause,
+  });
+
+  Map<String, Object?> toJson() => {
+        'tick': tick,
+        'module': module,
+        'text': text,
+        'cause': cause,
+      };
+
+  static ChronicleEntry fromJson(Map<String, Object?> json) => ChronicleEntry(
+        tick: (json['tick'] as num?)?.toInt() ?? 0,
+        module: json['module'] as String? ?? '',
+        text: json['text'] as String? ?? '',
+        cause: json['cause'] as String?,
+      );
+}
+
+/// The whole simulation as data. Modules own their slice and nothing else.
+class GameState {
+  final String seed;
+  final String seedPhrase;
+  int tick;
+  Difficulty difficulty;
+  bool ironman;
+  GameClock clock;
+
+  PersonaState persona;
+  RelationshipState relationships;
+  PartyState parties;
+  ElectionState elections;
+  LegislatureState legislature;
+  EconomyState economy;
+  MediaState media;
+  CorruptionState corruption;
+  SecurityState security;
+  DiplomacyState diplomacy;
+  IntelligenceState intelligence;
+  PatronageState patronage;
+  LegacyState legacy;
+
+  List<DecisionCard> pendingCards;
+  List<ChronicleEntry> chronicle;
+  Map<String, Object?> rngStreams;
+  int version;
+
+  GameState({
+    required this.seed,
+    required this.seedPhrase,
+    required this.persona,
+    required this.relationships,
+    required this.parties,
+    required this.elections,
+    required this.legislature,
+    required this.economy,
+    required this.media,
+    required this.corruption,
+    required this.security,
+    required this.diplomacy,
+    required this.intelligence,
+    required this.patronage,
+    required this.legacy,
+    this.tick = 0,
+    this.difficulty = Difficulty.normal,
+    this.ironman = false,
+    GameClock? clock,
+    List<DecisionCard>? pendingCards,
+    List<ChronicleEntry>? chronicle,
+    Map<String, Object?>? rngStreams,
+    this.version = 1,
+  })  : clock = clock ?? GameClock(),
+        pendingCards = pendingCards ?? [],
+        chronicle = chronicle ?? [],
+        rngStreams = rngStreams ?? {};
+
+  int get year => clock.year;
+  int get week => clock.week;
+  int get age => clock.ageOf(persona.birthYear);
+  bool get isOver => legacy.gameOver || !persona.alive;
+
+  void log(String module, String text, {String? cause}) {
+    chronicle.add(ChronicleEntry(tick: tick, module: module, text: text, cause: cause));
+    if (chronicle.length > 400) {
+      chronicle.removeRange(0, chronicle.length - 400);
+    }
+  }
+
+  static int seedFromPhrase(String phrase) {
+    var hash = 0x811C9DC5;
+    for (final unit in phrase.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0x7FFFFFFF;
+    }
+    return hash;
+  }
+
+  Map<String, Object?> rngJsonFor(String stream) => rngStreams[stream] as Map<String, Object?>? ??
+      {
+        'seed': seedFromPhrase('$seedPhrase/$stream'),
+        'stream': stream,
+        's0': (seedFromPhrase('$seedPhrase/$stream') * 6364136223846793005 + 1) & 0x7FFFFFFFFFFFFFFF,
+        's1': (seedFromPhrase('$seedPhrase/$stream') * 1442695040888963407 + 3) & 0x7FFFFFFFFFFFFFFF,
+        'calls': 0,
+      };
+
+  void storeRng(String stream, SimRng rng) {
+    rngStreams[stream] = rng.toJson();
+  }
+
+  Map<String, Object?> toJson() => {
+        'version': version,
+        'seed': seed,
+        'seedPhrase': seedPhrase,
+        'tick': tick,
+        'difficulty': difficulty.name,
+        'ironman': ironman,
+        'clock': clock.toJson(),
+        'persona': persona.toJson(),
+        'relationships': relationships.toJson(),
+        'parties': parties.toJson(),
+        'elections': elections.toJson(),
+        'legislature': legislature.toJson(),
+        'economy': economy.toJson(),
+        'media': media.toJson(),
+        'corruption': corruption.toJson(),
+        'security': security.toJson(),
+        'diplomacy': diplomacy.toJson(),
+        'intelligence': intelligence.toJson(),
+        'patronage': patronage.toJson(),
+        'legacy': legacy.toJson(),
+        'pendingCards': pendingCards.map((c) => c.toJson()).toList(),
+        'chronicle': chronicle.map((c) => c.toJson()).toList(),
+        'rngStreams': rngStreams,
+      };
+
+  String toJsonString() => jsonEncode(toJson());
+
+  static GameState fromJson(Map<String, Object?> json) {
+    Map<String, Object?> section(String key) =>
+        Map<String, Object?>.from((json[key] as Map?) ?? const {});
+    return GameState(
+      version: (json['version'] as num?)?.toInt() ?? 1,
+      seed: json['seed'] as String? ?? '0',
+      seedPhrase: json['seedPhrase'] as String? ?? 'polisim',
+      tick: (json['tick'] as num?)?.toInt() ?? 0,
+      difficulty: difficultyFromName(json['difficulty'] as String? ?? 'normal'),
+      ironman: json['ironman'] as bool? ?? false,
+      clock: GameClock.fromJson(section('clock')),
+      persona: PersonaState.fromJson(section('persona')),
+      relationships: RelationshipState.fromJson(section('relationships')),
+      parties: PartyState.fromJson(section('parties')),
+      elections: ElectionState.fromJson(section('elections')),
+      legislature: LegislatureState.fromJson(section('legislature')),
+      economy: EconomyState.fromJson(section('economy')),
+      media: MediaState.fromJson(section('media')),
+      corruption: CorruptionState.fromJson(section('corruption')),
+      security: SecurityState.fromJson(section('security')),
+      diplomacy: DiplomacyState.fromJson(section('diplomacy')),
+      intelligence: IntelligenceState.fromJson(section('intelligence')),
+      patronage: PatronageState.fromJson(section('patronage')),
+      legacy: LegacyState.fromJson(section('legacy')),
+      pendingCards: ((json['pendingCards'] as List?) ?? const [])
+          .map((e) => DecisionCard.fromJson(Map<String, Object?>.from(e as Map)))
+          .toList(),
+      chronicle: ((json['chronicle'] as List?) ?? const [])
+          .map((e) => ChronicleEntry.fromJson(Map<String, Object?>.from(e as Map)))
+          .toList(),
+      rngStreams: Map<String, Object?>.from((json['rngStreams'] as Map?) ?? const {}),
+    );
+  }
+
+  static GameState fromJsonString(String source) =>
+      fromJson(Map<String, Object?>.from(jsonDecode(source) as Map));
+
+  /// Temporary event name used by the debug panel when a state is restored.
+  static const String loadedEvent = 'StateLoaded';
+}
