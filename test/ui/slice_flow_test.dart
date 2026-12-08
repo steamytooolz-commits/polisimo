@@ -55,7 +55,7 @@ void main() {
     // One real week passes, which surfaces the desk banner in the HUD.
     expect(controller.advanceWeek(), isFalse);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('decision is waiting'));
+    await tester.tap(find.textContaining('waiting on your desk'));
     await tester.pumpAndSettle();
     expect(find.text('A quiet Sunday'), findsOneWidget);
     await tester.tap(find.text('Rest'));
