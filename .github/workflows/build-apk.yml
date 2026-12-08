@@ -43,9 +43,8 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
-      - name: Build release APK
-        continue-on-error: true
-        run: flutter build apk --release
+      - name: Build release APKs (one per CPU architecture, much smaller)
+        run: flutter build apk --release --split-per-abi
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
@@ -56,16 +55,16 @@ jobs:
 
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
-          name: polisim-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: polisim-release-apks
+          path: build/app/outputs/flutter-apk/*release*.apk
+          if-no-files-found: error
 
-      - name: Publish APK to the latest-apk release
+      - name: Publish APKs to the latest-apk release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
           name: Polisim latest APK
-          body: Built automatically from ${{ github.sha }} by GitHub Actions.
+          body: Built automatically from ${{ github.sha }} by GitHub Actions. Pick the one for your phone - arm64-v8a covers almost every phone, armeabi-v7a for older 32-bit phones, x86_64 for emulators.
           prerelease: true
           files: build/app/outputs/flutter-apk/*.apk
