@@ -10,10 +10,15 @@ import '../widgets/common.dart';
 import '../widgets/decision_sheet.dart';
 import '../widgets/game_scope.dart';
 import 'achievements_screen.dart';
+import 'campaign_screen.dart';
 import 'debug_bus_screen.dart';
 import 'election_screen.dart';
 import 'encyclopedia_screen.dart';
 import 'end_screen.dart';
+import 'office_screen.dart';
+import 'people_screen.dart';
+import 'perks_screen.dart';
+import 'press_screen.dart';
 import 'saves_screen.dart';
 import '../tabs/world_tab.dart';
 
@@ -79,6 +84,22 @@ class _GameScreenState extends State<GameScreen> {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const ElectionScreen()),
                   );
+                case 'campaign':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CampaignScreen()),
+                  );
+                case 'office':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OfficeScreen()),
+                  );
+                case 'press':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PressScreen()),
+                  );
+                case 'perks':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PerksScreen()),
+                  );
                 case 'encyclopedia':
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const EncyclopediaScreen()),
@@ -98,7 +119,11 @@ class _GameScreenState extends State<GameScreen> {
               }
             },
             itemBuilder: (context) => const [
+              PopupMenuItem(value: 'campaign', child: Text('Campaign room')),
+              PopupMenuItem(value: 'office', child: Text('Your office')),
               PopupMenuItem(value: 'election', child: Text('Election centre')),
+              PopupMenuItem(value: 'press', child: Text('Press archive')),
+              PopupMenuItem(value: 'perks', child: Text('Perks')),
               PopupMenuItem(value: 'saves', child: Text('Saves')),
               PopupMenuItem(value: 'encyclopedia', child: Text('Encyclopedia')),
               PopupMenuItem(value: 'achievements', child: Text('Achievements')),
@@ -120,6 +145,7 @@ class _GameScreenState extends State<GameScreen> {
                 children: [
                   LifeTab(),
                   PoliticsTab(),
+                  PeopleScreen(),
                   WorldTab(),
                   LogTab(),
                 ],
@@ -154,6 +180,7 @@ class _GameScreenState extends State<GameScreen> {
                   icon: Icon(Icons.account_balance_outlined),
                   label: 'Politics',
                 ),
+                NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'People'),
                 NavigationDestination(icon: Icon(Icons.public_outlined), label: 'World'),
                 NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Log'),
               ],

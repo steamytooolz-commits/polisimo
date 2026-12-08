@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../modules/legislature/legislature_state.dart';
 import '../../modules/persona/persona_state.dart';
 import '../screens/bill_screen.dart';
+import '../screens/campaign_screen.dart';
 import '../screens/election_screen.dart';
+import '../screens/office_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/game_scope.dart';
@@ -64,6 +66,39 @@ class PoliticsTab extends StatelessWidget {
                   onPressed: () => _showNegotiation(context),
                 ),
               ]),
+            ],
+          ),
+        ),
+        Panel(
+          title: 'Campaign and office',
+          trailing: state.campaign.active ? 'campaign live' : state.campaign.stageLabel,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                state.campaign.active
+                    ? 'Polling ${state.campaign.polling.toStringAsFixed(1)}% '
+                        '(+/- ${state.campaign.marginOfError.toStringAsFixed(1)}), '
+                        '${state.campaign.weeksLeft} weeks left.'
+                    : 'No campaign running. Enter a race at any rung you qualify for.',
+                style: const TextStyle(fontSize: 12, color: Colors.white60, height: 1.4),
+              ),
+              const SizedBox(height: 8),
+              PrimaryButton(
+                'Open the campaign room',
+                filled: false,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CampaignScreen()),
+                ),
+              ),
+              const SizedBox(height: 8),
+              PrimaryButton(
+                'Your office: ${p.office.title}',
+                filled: false,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const OfficeScreen()),
+                ),
+              ),
             ],
           ),
         ),

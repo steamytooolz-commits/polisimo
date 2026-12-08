@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/encyclopedia.dart';
+import '../../modules/press/memoir.dart';
 import '../../modules/persona/persona_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -21,6 +22,14 @@ class EndScreen extends StatelessWidget {
     }
     final legacy = state.legacy;
     final unlocked = legacy.achievements.toSet();
+    final memoir = state.press.memoir.isNotEmpty && state.press.memoirTitle != null
+        ? Memoir(
+            title: state.press.memoirTitle!,
+            author: state.press.memoirAuthor ?? 'A rival',
+            chapters: state.press.memoir,
+          )
+        : rivalMemoirFrom(state);
+    final obituary = state.press.obituary ?? obituaryFrom(state);
 
     return PhoneScaffold(
       title: state.isOver ? 'The history book' : 'Career summary',
@@ -83,6 +92,45 @@ class EndScreen extends StatelessWidget {
                     StatCell(label: 'Final office', value: state.persona.office.title),
                   ],
                 ),
+              ],
+            ),
+          ),
+          Panel(
+            title: 'The obituary',
+            child: Text(
+              obituary,
+              style: const TextStyle(fontSize: 13, height: 1.5),
+            ),
+          ),
+          Panel(
+            title: 'The rival memoir',
+            trailing: memoir.author,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  memoir.title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: kGold,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Extract, written after your career ended by the person who liked you least.',
+                  style: const TextStyle(fontSize: 11, color: Colors.white38, height: 1.35),
+                ),
+                const SizedBox(height: 8),
+                for (final chapter in memoir.chapters)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Text(
+                      chapter,
+                      style: const TextStyle(fontSize: 12.5, height: 1.5),
+                    ),
+                  ),
               ],
             ),
           ),
