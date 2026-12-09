@@ -82,6 +82,34 @@ class GameController extends ChangeNotifier {
     return current.isOver;
   }
 
+  /// True when the next step should be a week, not a year: a campaign, a
+  /// crisis, a prison term or a decision already waiting.
+  bool get needsWeeklyAttention {
+    final current = state;
+    if (current == null) return false;
+    return current.campaign.active ||
+        current.persona.inPrison ||
+        current.security.active.isNotEmpty ||
+        current.pendingCards.isNotEmpty;
+  }
+
+  /// Runs a year of weeks, stopping early when something needs the player.
+  bool advanceYear() {
+    final current = state;
+    if (current == null || simulation == null || current.isOver) return true;
+    final startYear = current.year;
+    var guard = 0;
+    while (current.year == startYear && !current.isOver && guard < 60) {
+      if (needsWeeklyAttention) break;
+      final cardsBefore = current.pendingCards.length;
+      final ended = advanceWeek();
+      guard++;
+      if (ended) return true;
+      if (current.pendingCards.length > cardsBefore) break;
+    }
+    return current.isOver;
+  }
+
   void advanceWeeks(int weeks) {
     for (var i = 0; i < weeks; i++) {
       if (advanceWeek()) break;

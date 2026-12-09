@@ -96,6 +96,47 @@ class EndScreen extends StatelessWidget {
             ),
           ),
           Panel(
+            title: 'The life',
+            trailing: state.life.alive ? 'still living' : 'ended',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                KeyValueRow(
+                  'Born',
+                  '${state.life.birthYear} in ${state.persona.region}',
+                ),
+                KeyValueRow(
+                  'Age',
+                  state.life.alive
+                      ? '${state.life.age(state.year)}'
+                      : '${state.life.deathYear! - state.life.birthYear} at death',
+                ),
+                if (state.life.deathCause != null)
+                  KeyValueRow('Cause of death', state.life.deathCause!),
+                KeyValueRow('Work', state.life.job),
+                KeyValueRow('Education', state.life.education),
+                KeyValueRow('Home', state.life.home),
+                KeyValueRow('Debt', Fmt.money(state.life.debt)),
+                KeyValueRow(
+                  'Family',
+                  '${state.life.people.where((p) => p.alive).length} living, '
+                      '${state.life.children.length} children',
+                ),
+                if (state.life.hobbies.isNotEmpty)
+                  KeyValueRow('Hobbies', state.life.hobbies.join(', ')),
+                const Divider(),
+                for (final entry in state.life.log.reversed.take(5))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      '${entry.year}: ${entry.text}',
+                      style: const TextStyle(fontSize: 11.5, height: 1.4),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Panel(
             title: 'The obituary',
             child: Text(
               obituary,

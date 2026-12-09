@@ -199,6 +199,42 @@ class EffectsApplier {
       case 'rel.marriage':
         ctx.relationships.marriageTension = clampInt(ctx.relationships.marriageTension + v);
         return;
+      case 'life.health':
+        ctx.state.life.health = clampInt(ctx.state.life.health + v);
+        p.health = clampInt(p.health + v);
+        return;
+      case 'life.happiness':
+        ctx.state.life.happiness = clampInt(ctx.state.life.happiness + v);
+        p.mentalHealth = clampInt(p.mentalHealth + v);
+        return;
+      case 'life.smarts':
+        ctx.state.life.smarts = clampInt(ctx.state.life.smarts + v);
+        p.intellect = clampInt(p.intellect + v);
+        return;
+      case 'life.looks':
+        ctx.state.life.looks = clampInt(ctx.state.life.looks + v);
+        p.charisma = clampInt(p.charisma + v ~/ 2);
+        return;
+      case 'life.reputation':
+        ctx.state.life.reputation = clampInt(ctx.state.life.reputation + v);
+        p.approval = clampInt(p.approval + v);
+        return;
+      case 'life.money':
+        p.cash = p.cash + v;
+        if (p.cash < 0) p.cash = 0;
+        return;
+      case 'life.fame':
+        p.fame = clampInt(p.fame + v);
+        return;
+      case 'life.notoriety':
+        p.notoriety = clampInt(p.notoriety + v);
+        return;
+      case 'life.debt':
+        ctx.state.life.debt = (ctx.state.life.debt + v).clamp(0, 500000);
+        return;
+      case 'life.grades':
+        ctx.state.life.grades = clampInt(ctx.state.life.grades + v);
+        return;
       default:
         break;
     }
@@ -318,6 +354,16 @@ class EffectsApplier {
       'dip.reputation': 'World standing',
       'legacy.score': 'Legacy',
       'rel.marriage': 'Marriage tension',
+      'life.health': 'Health',
+      'life.happiness': 'Happiness',
+      'life.smarts': 'Smarts',
+      'life.looks': 'Looks',
+      'life.reputation': 'Reputation',
+      'life.money': 'Money',
+      'life.fame': 'Fame',
+      'life.notoriety': 'Notoriety',
+      'life.debt': 'Debt',
+      'life.grades': 'Grades',
       'cash': 'Cash',
       'fame': 'Fame',
       'approval': 'Approval',

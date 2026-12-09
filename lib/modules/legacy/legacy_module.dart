@@ -31,8 +31,10 @@ class LegacyModule extends SimModule {
       if (legacy.historyBook.length > 40) legacy.historyBook.removeAt(0);
     }
 
-    if ((!p.alive || p.retired) && !legacy.gameOver) {
-      _closeTheBook(ctx, dead: !p.alive);
+    // Retirement is a stage of life now, not the end of the run. Only death
+    // closes the book.
+    if (!p.alive && !legacy.gameOver) {
+      _closeTheBook(ctx, dead: true);
     }
   }
 

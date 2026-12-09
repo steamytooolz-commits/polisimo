@@ -9,6 +9,7 @@ import '../modules/elections/election_state.dart';
 import '../modules/intelligence/intelligence_state.dart';
 import '../modules/legacy/legacy_state.dart';
 import '../modules/legislature/legislature_state.dart';
+import '../modules/life/life_state.dart';
 import '../modules/campaign/campaign_state.dart';
 import '../modules/media/media_state.dart';
 import '../modules/offices/office_state.dart';
@@ -33,6 +34,9 @@ class NewGameConfig {
   final bool ironman;
   final String seedPhrase;
 
+  /// Start at birth and live a whole life. False starts at 22, in politics.
+  final bool startAtBirth;
+
   const NewGameConfig({
     required this.playerName,
     this.gender = 'other',
@@ -42,6 +46,7 @@ class NewGameConfig {
     this.ideologyId = 'social_democrat',
     this.difficulty = Difficulty.normal,
     this.ironman = false,
+    this.startAtBirth = false,
     required this.seedPhrase,
   });
 }
@@ -68,9 +73,10 @@ class WorldFactory {
       orElse: () => ideologyPresets.first,
     );
 
+    final startAtBirth = config.startAtBirth;
     final persona = PersonaState(
       name: config.playerName.trim().isEmpty ? 'Alex Nollen' : config.playerName.trim(),
-      birthYear: startYear - startAge,
+      birthYear: startAtBirth ? startYear : startYear - startAge,
       gender: config.gender,
       background: background.name,
       region: region.name,
@@ -78,9 +84,11 @@ class WorldFactory {
       intellect: (42 + (background.stats['intellect'] ?? 0)).clamp(5, 95),
       integrity: (50 + (background.stats['integrity'] ?? 0)).clamp(5, 95),
       ruthlessness: (35 + (background.stats['ruthlessness'] ?? 0)).clamp(5, 95),
-      cash: config.difficulty.startingCash + background.cashBonus,
-      influence: 10 + background.influenceBonus,
-      office: Office.partyWorker,
+      cash: startAtBirth ? 0 : config.difficulty.startingCash + background.cashBonus,
+      influence: startAtBirth ? 0 : 10 + background.influenceBonus,
+      fame: startAtBirth ? 0 : 5,
+      approval: startAtBirth ? 0 : 35,
+      office: startAtBirth ? Office.citizen : Office.partyWorker,
       officeSinceYear: startYear,
       traits: List<String>.from(background.traits),
       skills: {
@@ -152,9 +160,77 @@ class WorldFactory {
       campaign: CampaignState()..setPlayerParty(config.partyId),
       office: OfficeState(office: Office.partyWorker.name),
       press: PressState(),
-    )..log('world', 'You joined the ${parties.firstWhere((p) => p.id == config.partyId).name} '
-        'as a party worker in ${region.name}.')
-     ..log('world', 'Difficulty: ${config.difficulty.label}. Seed: ${config.seedPhrase}.');
+      life: startAtBirth
+          ? _buildLife(rng, persona, startYear)
+          : LifeState(
+              birthYear: persona.birthYear,
+              health: persona.health,
+              happiness: persona.mentalHealth,
+              smarts: persona.intellect,
+              looks: persona.charisma,
+              reputation: persona.approval,
+              education: 'university',
+              job: persona.office.title,
+              salary: persona.office.annualSalary,
+              employed: true,
+              home: 'rented flat',
+              politicsStarted: true,
+              politicsStartAge: 22,
+              lastEventYear: startYear,
+            ),
+    )
+      ..log(
+        'world',
+        startAtBirth
+            ? 'You were born in ${region.name} in $startYear.'
+            : 'You joined the ${parties.firstWhere((p) => p.id == config.partyId).name} '
+                'as a party worker in ${region.name}.',
+      )
+      ..log('world', 'Difficulty: ${config.difficulty.label}. Seed: ${config.seedPhrase}.');
+  }
+
+  static LifeState _buildLife(SimRng rng, PersonaState persona, int year) {
+    String name() => '${rng.pick(firstNames)} ${rng.pick(lastNames)}';
+    final people = <LifePerson>[
+      LifePerson(
+        id: 'life_mother',
+        name: name(),
+        relation: 'mother',
+        birthYear: year - rng.range(24, 38),
+        closeness: 80,
+        job: rng.pick(const ['Nurse', 'Teacher', 'Shop worker', 'Clerk', 'Homemaker']),
+      ),
+      LifePerson(
+        id: 'life_father',
+        name: name(),
+        relation: 'father',
+        birthYear: year - rng.range(25, 42),
+        closeness: 70,
+        job: rng.pick(const ['Factory worker', 'Driver', 'Carpenter', 'Clerk', 'Engineer']),
+      ),
+    ];
+    if (rng.chance(0.65)) {
+      people.add(LifePerson(
+        id: 'life_sibling',
+        name: name(),
+        relation: 'sibling',
+        birthYear: year + rng.range(-3, 4),
+        closeness: 65,
+        job: 'Child',
+      ));
+    }
+    return LifeState(
+      birthYear: year,
+      health: 85,
+      happiness: 75,
+      smarts: 50,
+      looks: 55,
+      reputation: 50,
+      home: 'family home',
+      people: people,
+      lastEventYear: year - 1,
+      log: [LifeLogEntry(year: year, text: 'You were born.', kind: 'start')],
+    );
   }
 
   static List<Party> _buildParties(SimRng rng) {

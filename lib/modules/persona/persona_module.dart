@@ -37,9 +37,10 @@ class PersonaModule extends SimModule {
     if (!p.alive) return;
     final age = p.age(ctx.year);
 
+    // Before politics starts, the life module owns money, the body and death.
+    if (!ctx.state.life.politicsStarted) return;
     _money(ctx, age);
     if (ctx.week % 4 == 0) _bodyAndMind(ctx, age);
-    _mortality(ctx, age);
     _offerLifeCard(ctx, age);
 
     if (p.cash <= 0 && ctx.rng.chance(0.08)) {
@@ -103,21 +104,6 @@ class PersonaModule extends SimModule {
     if (p.vitality < 20 && ctx.rng.chance(0.25)) {
       p.cash -= 1200;
       ctx.note('A private clinic bill arrived: \u0024${1200}.');
-    }
-  }
-
-  void _mortality(SimContext ctx, int age) {
-    final p = ctx.persona;
-    if (p.health <= 0) {
-      ctx.emit(EventTypes.death, data: {'cause': 'ill health', 'age': age});
-      ctx.note('Your health gave out at $age.');
-      return;
-    }
-    final base = age < 50 ? 0.00008 : (age < 65 ? 0.0006 : (age < 78 ? 0.002 : 0.008));
-    final risk = base * (1 + (100 - p.health) / 60) * (p.stress > 80 ? 1.4 : 1.0);
-    if (ctx.rng.chance(risk)) {
-      ctx.emit(EventTypes.death, data: {'cause': 'natural causes', 'age': age});
-      ctx.note('You died at $age. The papers were kind for a week.');
     }
   }
 

@@ -11,6 +11,7 @@ import '../modules/elections/election_module.dart';
 import '../modules/intelligence/intelligence_module.dart';
 import '../modules/legacy/legacy_module.dart';
 import '../modules/legislature/legislature_module.dart';
+import '../modules/life/life_module.dart';
 import '../modules/map/map_module.dart';
 import '../modules/media/media_module.dart';
 import '../modules/negotiation/negotiation_module.dart';
@@ -29,6 +30,7 @@ class GameSetup {
   static List<SimModule> modules() => [
         CalendarModule(),
         PersonaModule(),
+        LifeModule(),
         RelationshipModule(),
         PeopleModule(),
         PartiesModule(),

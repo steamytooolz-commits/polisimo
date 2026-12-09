@@ -10,6 +10,7 @@ import '../modules/elections/election_state.dart';
 import '../modules/intelligence/intelligence_state.dart';
 import '../modules/legacy/legacy_state.dart';
 import '../modules/legislature/legislature_state.dart';
+import '../modules/life/life_state.dart';
 import '../modules/map/map_state.dart';
 import '../modules/media/media_state.dart';
 import '../modules/campaign/campaign_state.dart';
@@ -86,6 +87,7 @@ class SimContext {
   OfficeState get office => state.office;
   PressState get press => state.press;
   MapState get map => state.map;
+  LifeState get life => state.life;
 
   void emit(String type, {Map<String, Object?> data = const {}, String? because}) {
     outbox.add(SimEvent(type, tick: tick, data: data, because: because));

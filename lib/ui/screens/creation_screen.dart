@@ -24,6 +24,7 @@ class _CreationScreenState extends State<CreationScreen> {
   String _ideologyId = 'social_democrat';
   Difficulty _difficulty = Difficulty.normal;
   bool _ironman = false;
+  bool _startAtBirth = true;
   bool _creating = false;
 
   static const _partyChoices = [
@@ -62,6 +63,7 @@ class _CreationScreenState extends State<CreationScreen> {
         ideologyId: _ideologyId,
         difficulty: _difficulty,
         ironman: _ironman,
+        startAtBirth: _startAtBirth,
         seedPhrase: _seed.text.trim().isEmpty ? 'polisim-default' : _seed.text.trim(),
       ));
     } catch (error) {
@@ -157,13 +159,41 @@ class _CreationScreenState extends State<CreationScreen> {
     return PhoneScaffold(
       title: 'New career',
       bottomBar: PrimaryButton(
-        _creating ? 'Generating...' : 'Enter politics',
+        _creating ? 'Generating...' : (_startAtBirth ? 'Begin a life' : 'Enter politics'),
         icon: Icons.how_to_vote_outlined,
         onPressed: _creating ? null : _start,
       ),
       child: ListView(
         padding: const EdgeInsets.only(bottom: 20),
         children: [
+          Panel(
+            title: 'Where the story starts',
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Start at birth', style: TextStyle(fontSize: 13)),
+                      SizedBox(height: 3),
+                      Text(
+                        'Live from age 0: family, school, work, love, children and old age. '
+                        'Politics can start later, or never. Turn this off to start at 22 '
+                        'as a party worker.',
+                        style: TextStyle(fontSize: 11.5, height: 1.35),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Switch(
+                  value: _startAtBirth,
+                  onChanged: (value) => setState(() => _startAtBirth = value),
+                ),
+              ],
+            ),
+          ),
           Panel(
             title: 'Who are you',
             child: Column(

@@ -35,6 +35,27 @@ class Simulation {
   final StreamController<SimEvent> _live = StreamController<SimEvent>.broadcast();
   int _ticksRun = 0;
 
+  /// Modules that only run once the player has entered politics. A life can be
+  /// lived from birth to death without any of them waking up.
+  static const _politicalModules = {
+    'parties',
+    'elections',
+    'campaign',
+    'legislature',
+    'offices',
+    'people',
+    'press',
+    'corruption',
+    'security',
+    'diplomacy',
+    'intelligence',
+    'patronage',
+    'negotiation',
+  };
+
+  bool _active(SimModule module) =>
+      state.life.politicsStarted || !_politicalModules.contains(module.id);
+
   Simulation({required this.bus, required this.state, required this.modules}) {
     _wire();
   }
@@ -57,6 +78,7 @@ class Simulation {
       ..sort((a, b) => a.order.compareTo(b.order));
     for (final module in ordered) {
       if (state.isOver) break;
+      if (!_active(module)) continue;
       final ctx = contextFor(module);
       module.onTick(ctx);
       _flush(ctx);
@@ -159,6 +181,7 @@ class Simulation {
   /// whichever module owns it, then publishes anything it emitted.
   ActionResult perform(String action, [Map<String, Object?> args = const {}]) {
     for (final module in modules) {
+      if (!_active(module)) continue;
       final ctx = contextFor(module);
       if (module.handleAction(ctx, action, args)) {
         final types = ctx.outbox.map((e) => e.type).toList();
@@ -203,7 +226,8 @@ class Simulation {
     for (final module in modules) {
       for (final type in module.interests) {
         bus.subscribe(type, module.id, (event) {
-          if (state.isOver) return;
+          // Legacy still needs the death event after the run is over.
+          if (!_active(module)) return;
           final ctx = contextFor(module);
           module.onEvent(ctx, event);
           _flush(ctx);

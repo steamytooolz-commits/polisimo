@@ -8,6 +8,7 @@ GameState makeWorld({
   String partyId = 'unity',
   String backgroundId = 'activist',
   bool ironman = false,
+  bool startAtBirth = false,
 }) {
   return WorldFactory.build(NewGameConfig(
     playerName: 'Test Candidate',
@@ -15,6 +16,7 @@ GameState makeWorld({
     partyId: partyId,
     seedPhrase: seed,
     ironman: ironman,
+    startAtBirth: startAtBirth,
   ));
 }
 

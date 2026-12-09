@@ -149,6 +149,23 @@ const List<EncyclopediaEntry> encyclopedia = [
         'Safe pair of hands. Two careers on the same seed diverge on perks alone.',
   ),
   EncyclopediaEntry(
+    'Life from birth',
+    'life',
+    'A new game can start at birth. One tap is one year: the body ages, money moves, family '
+        'changes and one authored event asks a question. Health, happiness, smarts, looks and '
+        'reputation move with your choices. School, work, love, children, debt and old age are '
+        'all simulated. Politics is one career inside the life and starts only when you join a '
+        'party, at 18 or later. A life can end in debt, prison, illness or old age.',
+  ),
+  EncyclopediaEntry(
+    'The living map',
+    'map',
+    'Five regions hold twelve wards. Each ward has a holder, a margin, a population and a '
+        'history. Campaigns and elections change the holder; every change records the year and '
+        'the reason. Regions age slowly: population and median age move every year, and some '
+        'wards drift to another party without an election.',
+  ),
+  EncyclopediaEntry(
     'Legacy',
     'legacy',
     'Score combines bills, elections, years in office, approval, fame, reputation, assets, minus '
@@ -186,4 +203,12 @@ const List<AchievementDef> achievements = [
   AchievementDef('minister', 'Department', 'Became a minister.'),
   AchievementDef('memoir', 'Written by an enemy', 'Reached the end of a career that earned a memoir.'),
   AchievementDef('gossip', 'The talk of the town', 'Was the subject of 10 pieces of gossip.'),
+  AchievementDef('school_leaver', 'School leaver', 'Finished school.'),
+  AchievementDef('first_job', 'First pay packet', 'Got your first real job.'),
+  AchievementDef('married', 'Married', 'Got married.'),
+  AchievementDef('parent', 'A family', 'Became a parent.'),
+  AchievementDef('homeowner', 'Bricks and mortar', 'Bought a home.'),
+  AchievementDef('debt_free', 'In the clear', 'Cleared every debt.'),
+  AchievementDef('long_life', 'Long life', 'Reached eighty.'),
+  AchievementDef('full_life', 'A whole life', 'Lived from birth to death.'),
 ];

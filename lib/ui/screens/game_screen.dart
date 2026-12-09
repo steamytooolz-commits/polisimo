@@ -15,11 +15,17 @@ import 'debug_bus_screen.dart';
 import 'election_screen.dart';
 import 'encyclopedia_screen.dart';
 import 'end_screen.dart';
+import 'family_screen.dart';
+import 'life_timeline_screen.dart';
+import 'map_screen.dart';
+import 'money_screen.dart';
 import 'office_screen.dart';
 import 'people_screen.dart';
 import 'perks_screen.dart';
 import 'press_screen.dart';
 import 'saves_screen.dart';
+import 'school_screen.dart';
+import 'work_screen.dart';
 import '../tabs/world_tab.dart';
 
 class GameScreen extends StatefulWidget {
@@ -35,6 +41,19 @@ class _GameScreenState extends State<GameScreen> {
   void _advanceWeek() {
     final controller = GameScope.read(context);
     final ended = controller.advanceWeek();
+    if (!mounted) return;
+    if (ended) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EndScreen()));
+      return;
+    }
+    if (controller.cards.isNotEmpty) {
+      showDecisionSheet(context);
+    }
+  }
+
+  void _advanceYear() {
+    final controller = GameScope.read(context);
+    final ended = controller.advanceYear();
     if (!mounted) return;
     if (ended) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EndScreen()));
@@ -112,6 +131,30 @@ class _GameScreenState extends State<GameScreen> {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const DebugBusScreen()),
                   );
+                case 'family':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const FamilyScreen()),
+                  );
+                case 'school':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SchoolScreen()),
+                  );
+                case 'work':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const WorkScreen()),
+                  );
+                case 'money':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MoneyScreen()),
+                  );
+                case 'timeline':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LifeTimelineScreen()),
+                  );
+                case 'map':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MapScreen()),
+                  );
                 case 'end':
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const EndScreen()),
@@ -119,6 +162,12 @@ class _GameScreenState extends State<GameScreen> {
               }
             },
             itemBuilder: (context) => const [
+              PopupMenuItem(value: 'family', child: Text('Family')),
+              PopupMenuItem(value: 'school', child: Text('School')),
+              PopupMenuItem(value: 'work', child: Text('Work')),
+              PopupMenuItem(value: 'money', child: Text('Money and home')),
+              PopupMenuItem(value: 'timeline', child: Text('Life story')),
+              PopupMenuItem(value: 'map', child: Text('Country map')),
               PopupMenuItem(value: 'campaign', child: Text('Campaign room')),
               PopupMenuItem(value: 'office', child: Text('Your office')),
               PopupMenuItem(value: 'election', child: Text('Election centre')),
@@ -162,13 +211,19 @@ class _GameScreenState extends State<GameScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
               child: PrimaryButton(
-                state.isOver ? 'Read the history' : 'Next week',
-                icon: state.isOver ? Icons.menu_book : Icons.fast_forward,
+                state.isOver
+                    ? 'Read the history'
+                    : (controller.needsWeeklyAttention ? 'Next week' : 'Next year'),
+                icon: state.isOver
+                    ? Icons.menu_book
+                    : (controller.needsWeeklyAttention
+                        ? Icons.fast_forward
+                        : Icons.skip_next),
                 onPressed: state.isOver
                     ? () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const EndScreen()),
                         )
-                    : _advanceWeek,
+                    : (controller.needsWeeklyAttention ? _advanceWeek : _advanceYear),
               ),
             ),
             NavigationBar(

@@ -197,6 +197,24 @@ class EventTypes {
   static const childGrown = 'ChildGrown';
   static const inheritanceReceived = 'InheritanceReceived';
   static const lifeEnded = 'LifeEnded';
+  static const lifeMarriage = 'LifeMarriage';
+  static const lifePartner = 'LifePartner';
+  static const lifeChild = 'LifeChild';
+  static const lifeJob = 'LifeJob';
+  static const lifeHome = 'LifeHome';
+  static const lifeCar = 'LifeCar';
+  static const lifeDivorce = 'LifeDivorce';
+  static const lifeAffair = 'LifeAffair';
+  static const lifeEducation = 'LifeEducation';
+  static const lifeFriend = 'LifeFriend';
+  static const lifeHobby = 'LifeHobby';
+  static const lifeCrime = 'LifeCrime';
+  static const lifePrison = 'LifePrison';
+  static const lifeIllness = 'LifeIllness';
+  static const lifeMove = 'LifeMove';
+  static const lifePolitics = 'LifePolitics';
+  static const lifeRetire = 'LifeRetire';
+  static const lifeDebt = 'LifeDebt';
 
   // Meta
   static const stateLoaded = 'StateLoaded';

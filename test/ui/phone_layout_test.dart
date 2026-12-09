@@ -83,7 +83,7 @@ void main() {
         testWidgets('character creation - $label', (tester) async {
           await pumpScreen(tester, entry.value, scale, const CreationScreen(), startGame: false);
           expectNoOverflow(tester, 'creation $label');
-          expect(find.text('Enter politics'), findsOneWidget);
+          expect(find.text('Begin a life'), findsOneWidget);
         });
 
         testWidgets('game screen and every tab - $label', (tester) async {
@@ -216,11 +216,11 @@ void main() {
 
       await tester.tap(find.text('Start a new career'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter politics'), findsOneWidget);
+      expect(find.text('Begin a life'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Enter politics'), findsNothing);
+      expect(find.text('Begin a life'), findsNothing);
       expect(find.text('POLISIM'), findsOneWidget);
     });
 

@@ -10,6 +10,7 @@ import '../../modules/economy/economy_state.dart';
 import '../../modules/elections/election_state.dart';
 import '../../modules/intelligence/intelligence_state.dart';
 import '../../modules/legacy/legacy_state.dart';
+import '../../modules/life/life_state.dart';
 import '../../modules/map/map_state.dart';
 import '../../modules/legislature/legislature_state.dart';
 import '../../modules/media/media_state.dart';
@@ -80,6 +81,7 @@ class GameState {
   OfficeState office;
   PressState press;
   MapState map;
+  LifeState life;
 
   List<DecisionCard> pendingCards;
   List<ChronicleEntry> chronicle;
@@ -110,6 +112,7 @@ class GameState {
     OfficeState? office,
     PressState? press,
     MapState? map,
+    LifeState? life,
     this.tick = 0,
     this.difficulty = Difficulty.normal,
     this.ironman = false,
@@ -118,17 +121,21 @@ class GameState {
     List<ChronicleEntry>? chronicle,
     List<String>? storySeen,
     Map<String, Object?>? rngStreams,
-    this.version = 1,
+    this.version = currentVersion,
   })  : clock = clock ?? GameClock(),
         people = people ?? PeopleState(),
         campaign = campaign ?? CampaignState(),
         office = office ?? OfficeState(),
         press = press ?? PressState(),
         map = map ?? MapState(),
+        life = life ?? LifeState(birthYear: persona.birthYear),
         pendingCards = pendingCards ?? [],
         chronicle = chronicle ?? [],
         storySeen = storySeen ?? [],
         rngStreams = rngStreams ?? {};
+
+  /// Save format version. Version 2 added the life sim and the living map.
+  static const int currentVersion = 2;
 
   int get year => clock.year;
   int get week => clock.week;
@@ -189,6 +196,7 @@ class GameState {
         'office': office.toJson(),
         'press': press.toJson(),
         'map': map.toJson(),
+        'life': life.toJson(),
         'pendingCards': pendingCards.map((c) => c.toJson()).toList(),
         'chronicle': chronicle.map((c) => c.toJson()).toList(),
         'storySeen': storySeen,
@@ -200,15 +208,27 @@ class GameState {
   static GameState fromJson(Map<String, Object?> json) {
     Map<String, Object?> section(String key) =>
         Map<String, Object?>.from((json[key] as Map?) ?? const {});
+    final version = (json['version'] as num?)?.toInt() ?? 1;
+    if (version > currentVersion) {
+      throw const FormatException(
+        'This save was made by a newer version of Polisim. Update the app to load it.',
+      );
+    }
+    final clock = GameClock.fromJson(section('clock'));
+    final persona = PersonaState.fromJson(section('persona'));
+    final life = json['life'] is Map
+        ? LifeState.fromJson(section('life'))
+        : _migrateLife(persona, clock);
     return GameState(
-      version: (json['version'] as num?)?.toInt() ?? 1,
+      version: currentVersion,
       seed: json['seed'] as String? ?? '0',
       seedPhrase: json['seedPhrase'] as String? ?? 'polisim',
       tick: (json['tick'] as num?)?.toInt() ?? 0,
       difficulty: difficultyFromName(json['difficulty'] as String? ?? 'normal'),
       ironman: json['ironman'] as bool? ?? false,
-      clock: GameClock.fromJson(section('clock')),
-      persona: PersonaState.fromJson(section('persona')),
+      clock: clock,
+      persona: persona,
+      life: life,
       relationships: RelationshipState.fromJson(section('relationships')),
       parties: PartyState.fromJson(section('parties')),
       elections: ElectionState.fromJson(section('elections')),
@@ -234,6 +254,35 @@ class GameState {
           .toList(),
       storySeen: ((json['storySeen'] as List?) ?? const []).map((e) => e.toString()).toList(),
       rngStreams: Map<String, Object?>.from((json['rngStreams'] as Map?) ?? const {}),
+    );
+  }
+
+  /// Version 1 saves had no life slice. Keep the career and build a life at the
+  /// player's current age, with politics already under way.
+  static LifeState _migrateLife(PersonaState persona, GameClock clock) {
+    final age = clock.ageOf(persona.birthYear);
+    return LifeState(
+      birthYear: persona.birthYear,
+      health: persona.health,
+      happiness: persona.mentalHealth,
+      smarts: persona.intellect,
+      looks: persona.charisma,
+      reputation: persona.approval,
+      education: 'university',
+      job: persona.office.title,
+      salary: persona.office.annualSalary,
+      employed: persona.office != Office.citizen,
+      home: 'rented flat',
+      politicsStarted: true,
+      politicsStartAge: age < 22 ? age : 22,
+      lastEventYear: clock.year,
+      log: [
+        LifeLogEntry(
+          year: clock.year,
+          text: 'Life migrated from an older save at age $age.',
+          kind: 'migration',
+        ),
+      ],
     );
   }
 

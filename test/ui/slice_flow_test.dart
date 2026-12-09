@@ -24,13 +24,16 @@ void main() {
     // 1. Character creation.
     await tester.tap(find.text('Start a new career'));
     await tester.pumpAndSettle();
+    // Quick start: turn off "start at birth" so the political slice is immediate.
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
     expect(find.text('Enter politics'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Ada Voss');
     await tester.tap(find.text('Enter politics'));
     await tester.pumpAndSettle();
 
     // 2. Main game screen with the weekly action.
-    expect(find.text('Next week'), findsOneWidget);
+    expect(find.text('Next year'), findsOneWidget);
     expect(controller.hasGame, isTrue);
     expect(controller.state!.persona.name, 'Ada Voss');
 

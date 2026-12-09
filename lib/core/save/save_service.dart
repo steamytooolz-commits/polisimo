@@ -49,7 +49,12 @@ class SaveService {
     if (payload == null) return null;
     final raw = payload['state'];
     if (raw is! Map) return null;
-    return GameState.fromJson(Map<String, Object?>.from(raw));
+    try {
+      return GameState.fromJson(Map<String, Object?>.from(raw));
+    } on FormatException {
+      // A save from a newer build is rejected cleanly, not half-loaded.
+      return null;
+    }
   }
 
   Future<void> delete(String slot) => store.delete(slot);
