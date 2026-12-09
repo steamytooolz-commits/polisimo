@@ -3,6 +3,9 @@ class Bill {
   String title;
   String summary;
   String sponsor;
+
+  /// Named person who put the bill forward, when it was not the government.
+  String? sponsorPersonId;
   String category;
 
   /// Policy levers the bill pulls when it passes.
@@ -11,6 +14,16 @@ class Bill {
   /// Ideology deltas, used to work out who supports it.
   Map<String, int> ideologyLoad;
   List<String> clauses;
+
+  /// Clause text -> person id who owns (or buried) it in committee.
+  Map<String, String> clauseOwners;
+
+  /// Clauses a hostile minister buried before the vote.
+  List<String> buriedClauses;
+
+  /// personId -> 'for' or 'against'. The whipping ledger shown on the bill.
+  Map<String, String> whips;
+
   String stage;
   int support;
   int opposition;
@@ -29,6 +42,10 @@ class Bill {
     Map<String, int>? effects,
     Map<String, int>? ideologyLoad,
     List<String>? clauses,
+    this.sponsorPersonId,
+    Map<String, String>? clauseOwners,
+    List<String>? buriedClauses,
+    Map<String, String>? whips,
     this.stage = 'proposed',
     this.support = 0,
     this.opposition = 0,
@@ -39,7 +56,10 @@ class Bill {
     this.votedTick,
   })  : effects = effects ?? {},
         ideologyLoad = ideologyLoad ?? {},
-        clauses = clauses ?? [];
+        clauses = clauses ?? [],
+        clauseOwners = clauseOwners ?? {},
+        buriedClauses = buriedClauses ?? [],
+        whips = whips ?? {};
 
   bool get resolved => passed || failed;
 
@@ -48,10 +68,14 @@ class Bill {
         'title': title,
         'summary': summary,
         'sponsor': sponsor,
+        'sponsorPersonId': sponsorPersonId,
         'category': category,
         'effects': effects,
         'ideologyLoad': ideologyLoad,
         'clauses': clauses,
+        'clauseOwners': clauseOwners,
+        'buriedClauses': buriedClauses,
+        'whips': whips,
         'stage': stage,
         'support': support,
         'opposition': opposition,
@@ -71,10 +95,18 @@ class Bill {
       title: json['title'] as String? ?? 'Bill',
       summary: json['summary'] as String? ?? '',
       sponsor: json['sponsor'] as String? ?? 'Government',
+      sponsorPersonId: json['sponsorPersonId'] as String?,
       category: json['category'] as String? ?? 'general',
       effects: ints(json['effects']),
       ideologyLoad: ints(json['ideologyLoad']),
       clauses: ((json['clauses'] as List?) ?? const []).map((e) => e.toString()).toList(),
+      clauseOwners: ((json['clauseOwners'] as Map?) ?? const {})
+          .map((k, v) => MapEntry(k.toString(), v.toString())),
+      buriedClauses: ((json['buriedClauses'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      whips: ((json['whips'] as Map?) ?? const {})
+          .map((k, v) => MapEntry(k.toString(), v.toString())),
       stage: json['stage'] as String? ?? 'proposed',
       support: (json['support'] as num?)?.toInt() ?? 0,
       opposition: (json['opposition'] as num?)?.toInt() ?? 0,

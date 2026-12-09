@@ -34,6 +34,9 @@ class PeopleModule extends SimModule {
         EventTypes.personThreat,
         EventTypes.personEndorsement,
         EventTypes.coalitionFormed,
+        EventTypes.billProposed,
+        EventTypes.voteTraded,
+        EventTypes.clauseBuried,
       };
 
   @override
@@ -591,6 +594,35 @@ class PeopleModule extends SimModule {
             person.goalProgress = SimContext.clamp(person.goalProgress + 20, 0, 100);
             person.opinion = SimContext.clamp(person.opinion - 8, -100, 100);
           }
+        }
+      case EventTypes.billProposed:
+        final sponsor = people.byId(event.str('sponsorPersonId'));
+        if (sponsor == null) break;
+        sponsor.goalProgress = SimContext.clamp(sponsor.goalProgress + 8, 0, 100);
+        sponsor.fame = SimContext.clamp(sponsor.fame + 2, 0, 100);
+        sponsor.remember(MemoryEntry(
+          year: ctx.year,
+          week: ctx.week,
+          text: 'He put his name on ${event.str('title')}.',
+          delta: 0,
+          kind: 'bill',
+        ));
+      case EventTypes.voteTraded:
+        final trader = people.byId(event.str('personId'));
+        if (trader == null) break;
+        people.gossip.add(Gossip(
+          year: ctx.year,
+          week: ctx.week,
+          text: '${trader.name} was seen leaving your office with a promise.',
+          carriers: [trader.id],
+        ));
+      case EventTypes.clauseBuried:
+        final burier = people.byId(event.str('personId'));
+        if (burier == null) break;
+        burier.opinion = SimContext.clamp(burier.opinion + 4, -100, 100);
+        for (final ally in people.living) {
+          if (ally.id == burier.id || ally.opinion < 20) continue;
+          ally.opinion = SimContext.clamp(ally.opinion - 2, -100, 100);
         }
       case EventTypes.coalitionFormed:
         people.rises += 0;

@@ -1,6 +1,7 @@
 import '../../core/bus/sim_event.dart';
 import '../../core/decision_card.dart';
 import '../../core/module.dart';
+import '../people/people_state.dart';
 import '../persona/persona_state.dart';
 import 'campaign_state.dart';
 
@@ -56,6 +57,7 @@ class CampaignModule extends SimModule {
     campaign.weeksLeft -= 1;
     _poll(ctx);
     _tickEvent(ctx);
+    _opponentTurn(ctx);
 
     if (campaign.weeksLeft <= 0) {
       _resolve(ctx);
@@ -103,6 +105,11 @@ class CampaignModule extends SimModule {
     campaign.polling = _basePoll(ctx, office);
     campaign.marginOfError = 4.0;
     campaign.funds = 0;
+    for (final ward in campaign.wards) {
+      ward.opponentPressure = 0;
+      ward.opponentSpend = 0;
+    }
+    _setupOpponents(ctx);
     ctx.emit(EventTypes.campaignStarted, data: {'office': office, 'player': true});
     ctx.note('Campaign launched: $office.', cause: 'campaign headquarters');
   }
@@ -115,6 +122,95 @@ class CampaignModule extends SimModule {
     if (office == 'mayor' || office == 'councillor') poll += 6;
     if (ctx.state.media.scandalPressure > 20) poll -= ctx.state.media.scandalPressure / 10;
     return poll.clamp(5.0, 85.0);
+  }
+
+  /// Rival machines start with money and a plan. They are not scenery.
+  void _setupOpponents(SimContext ctx) {
+    final campaign = ctx.campaign;
+    campaign.opponents = [];
+    for (final party in ctx.parties.parties) {
+      if (party.id == ctx.parties.playerPartyId) continue;
+      campaign.opponents.add(OpponentCampaign(
+        partyId: party.id,
+        name: party.name,
+        funds: 6000 + party.support * 900,
+        lastMove: 'Booked the town hall and started knocking doors.',
+      ));
+    }
+  }
+
+  /// Each rival spends, targets the player's weakest wards, courts the same
+  /// endorsements and answers negative advertising.
+  void _opponentTurn(SimContext ctx) {
+    final campaign = ctx.campaign;
+    if (campaign.opponents.isEmpty) return;
+    final wards = campaign.wards;
+    if (wards.isEmpty) return;
+
+    for (final rival in campaign.opponents) {
+      final budget = 900 + rival.funds ~/ 12;
+      final spend = budget.clamp(0, rival.funds);
+      rival.funds -= spend;
+      rival.spend += spend;
+
+      // Target the two wards where the player looks weakest.
+      final ranked = wards.toList()
+        ..sort((a, b) => (a.lean + a.incumbency).compareTo(b.lean + b.incumbency));
+      final targets = ranked.take(2).toList();
+      rival.targetWardIds = targets.map((w) => w.id).toList();
+      for (final ward in targets) {
+        final push = 2 + spend ~/ 1800;
+        ward.opponentPressure = SimContext.clamp(ward.opponentPressure + push, 0, 100);
+        ward.opponentSpend += spend ~/ 2;
+      }
+
+      // Court a person the player has not locked down.
+      final free = ctx.people.living
+          .where((p) => !p.retired && p.opinion < 25 && p.power > 30)
+          .toList();
+      if (free.isNotEmpty && ctx.rng.chance(0.35)) {
+        final person = ctx.rng.pick(free);
+        rival.endorsements += 1;
+        person.opinion = SimContext.clamp(person.opinion - 4, -100, 100);
+        person.remember(MemoryEntry(
+          year: ctx.year,
+          week: ctx.week,
+          text: '${rival.name} asked for his endorsement. He listened.',
+          delta: -4,
+          kind: 'campaign',
+        ));
+        rival.lastMove = '${person.name} took a call from ${rival.name}.';
+        ctx.note('${rival.name} is courting ${person.name}.', cause: 'opposition campaign');
+      }
+
+      // Answer a negative ad with one of their own.
+      if (campaign.negative && !rival.negative) {
+        rival.negative = true;
+        campaign.polling = (campaign.polling - 1.8).clamp(3.0, 88.0);
+        campaign.events.add(CampaignEvent(
+          week: ctx.week,
+          year: ctx.year,
+          kind: 'counter',
+          headline: '${rival.name} answered your negative ad with a harder one.',
+          impact: -2,
+        ));
+        rival.lastMove = 'Bought the same slots you did, with a darker script.';
+        ctx.emit(EventTypes.opponentMove, data: {
+          'partyId': rival.partyId,
+          'kind': 'counter',
+        }, because: 'you went negative first');
+      } else {
+        rival.lastMove = 'Spent \$${spend ~/ 1000}k in ${targets.map((w) => w.name).join(' and ')}.';
+      }
+
+      if (rival.spend > 0 && ctx.rng.chance(0.2)) {
+        ctx.emit(EventTypes.opponentMove, data: {
+          'partyId': rival.partyId,
+          'kind': 'ground',
+          'wards': rival.targetWardIds,
+        });
+      }
+    }
   }
 
   void _poll(SimContext ctx) {
@@ -275,8 +371,9 @@ class CampaignModule extends SimModule {
       final endors = endorsements * 0.8;
       final negative = campaign.negative ? 1.5 : 0.0;
       final noise = ctx.rng.gaussian(0, 2.2);
+      final rivalPressure = ward.opponentPressure * 0.35;
       final share = (ward.lean + leanSwing + nationalSwing + ground + endors + negative +
-              seatEffect + weather + noise + 6)
+              seatEffect + weather + noise + 6 - rivalPressure)
           .clamp(2.0, 92.0);
 
       // Rival shares: use party support with a ward level wobble.
@@ -284,8 +381,12 @@ class CampaignModule extends SimModule {
       var winnerShare = share;
       for (final party in ctx.parties.parties) {
         if (party.id == playerPartyId) continue;
+        final pressure = campaign.opponents
+            .where((o) => o.partyId == party.id)
+            .fold<double>(0, (sum, o) => sum + (o.targetWardIds.contains(ward.id) ? 3.0 : 0));
         final rival = (party.support * (0.68 + ctx.rng.nextDouble() * 0.4) +
                 (ward.incumbentPartyId == party.id ? ward.incumbency.toDouble() : 0) +
+                pressure +
                 ctx.rng.gaussian(0, 2.0))
             .clamp(1.0, 80.0);
         if (rival > winnerShare) {
@@ -305,6 +406,9 @@ class CampaignModule extends SimModule {
       if (campaign.groundSpend > 0) reasons.add('the ground game added ${ground.toStringAsFixed(1)}');
       if (endorsements > 0) reasons.add('$endorsements endorsements moved the ward');
       if (campaign.negative) reasons.add('the negative ad bought a point');
+      if (ward.opponentPressure > 0) {
+        reasons.add('rivals spent \$${ward.opponentSpend} here and cut your share');
+      }
       if (weather < 0) reasons.add('bad weather cut turnout');
       if (reasons.isEmpty) reasons.add('no campaign effort reached this ward');
 

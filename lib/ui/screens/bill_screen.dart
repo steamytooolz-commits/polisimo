@@ -18,6 +18,44 @@ class BillScreen extends StatefulWidget {
   State<BillScreen> createState() => _BillScreenState();
 }
 
+class _WhipRow extends StatelessWidget {
+  final String name;
+  final String side;
+  final bool canTrade;
+  final VoidCallback onTrade;
+
+  const _WhipRow({
+    required this.name,
+    required this.side,
+    required this.canTrade,
+    required this.onTrade,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final forBill = side == 'for';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(fontSize: 12.5, height: 1.3),
+            ),
+          ),
+          Pill(text: forBill ? 'for' : 'against', color: forBill ? kMint : kCrimson),
+          if (canTrade) ...[
+            const SizedBox(width: 6),
+            SmallAction('Trade', onPressed: onTrade),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _BillScreenState extends State<BillScreen> {
   void _vote(String vote, String label) {
     final controller = GameScope.read(context);
@@ -25,6 +63,24 @@ class _BillScreenState extends State<BillScreen> {
     if (!mounted) return;
     setState(() {});
     showToast(context, 'You voted $label. The division is next week.');
+  }
+
+  Future<void> _trade(String billId, String personId) async {
+    final offer = await showChoiceSheet<String>(
+      context,
+      title: 'What do you offer?',
+      choices: const [
+        Choice(value: 'favour', label: 'A favour (2 influence)', subtitle: 'You owe them one.'),
+        Choice(value: 'cash', label: 'A payment (\$3,000)', subtitle: 'Deniable, probably.'),
+        Choice(value: 'post', label: 'A post (4 influence)', subtitle: 'A paid seat on a board.'),
+      ],
+    );
+    if (offer == null || !mounted) return;
+    final controller = GameScope.read(context);
+    controller.act('tradeVote', {'billId': billId, 'personId': personId, 'offer': offer});
+    if (!mounted) return;
+    setState(() {});
+    showToast(context, 'The offer is on the table.');
   }
 
   void _advance() {
@@ -100,6 +156,21 @@ class _BillScreenState extends State<BillScreen> {
                       child: Text(
                         '- $clause',
                         style: const TextStyle(fontSize: 11.5, color: Colors.white60, height: 1.35),
+                      ),
+                    ),
+                ],
+                if (current.buriedClauses.isNotEmpty) ...[
+                  const Divider(),
+                  for (final clause in current.buriedClauses)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        'Buried: $clause',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: kCrimson,
+                          height: 1.35,
+                        ),
                       ),
                     ),
                 ],
@@ -186,6 +257,32 @@ class _BillScreenState extends State<BillScreen> {
                       },
                     ),
                   ]),
+                ],
+              ],
+            ),
+          ),
+          Panel(
+            title: 'Who is whipping what',
+            trailing: '${current.whips.length} names',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (current.whips.isEmpty)
+                  const EmptyNote('No named whips yet. The party machine is doing it quietly.')
+                else
+                  for (final entry in current.whips.entries)
+                    _WhipRow(
+                      name: state.people.byId(entry.key)?.name ?? entry.key,
+                      side: entry.value,
+                      canTrade: !current.resolved && entry.value == 'against',
+                      onTrade: () => _trade(current.id, entry.key),
+                    ),
+                if (!current.resolved) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'A vote for a favour, a payment or a post. The person will remember which.',
+                    style: TextStyle(fontSize: 11, color: Colors.white38, height: 1.35),
+                  ),
                 ],
               ],
             ),

@@ -90,6 +90,8 @@ class EventTypes {
   static const billPassed = 'BillPassed';
   static const billFailed = 'BillFailed';
   static const billAmended = 'BillAmended';
+  static const clauseBuried = 'ClauseBuried';
+  static const voteTraded = 'VoteTraded';
   static const filibuster = 'Filibuster';
   static const budgetPassed = 'BudgetPassed';
   static const voteWon = 'VoteWon';
@@ -160,6 +162,8 @@ class EventTypes {
   static const campaignPoll = 'CampaignPoll';
   static const campaignSpend = 'CampaignSpend';
   static const campaignFinished = 'CampaignFinished';
+  static const opponentMove = 'OpponentMove';
+  static const mapChanged = 'MapChanged';
   static const campaignStartRequested = 'CampaignStartRequested';
   static const byElectionCalled = 'ByElectionCalled';
   static const hungParliament = 'HungParliament';
@@ -180,6 +184,19 @@ class EventTypes {
   static const scandalEscalated = 'ScandalEscalated';
   static const scandalSurvived = 'ScandalSurvived';
   static const scandalDamaged = 'ScandalDamaged';
+
+  // Life sim
+  static const yearAdvanced = 'YearAdvanced';
+  static const lifeEvent = 'LifeEvent';
+  static const lifeStageChanged = 'LifeStageChanged';
+  static const politicsStarted = 'PoliticsStarted';
+  static const jobChanged = 'JobChanged';
+  static const boughtHome = 'BoughtHome';
+  static const debtCrisis = 'DebtCrisis';
+  static const marriageEnded = 'MarriageEnded';
+  static const childGrown = 'ChildGrown';
+  static const inheritanceReceived = 'InheritanceReceived';
+  static const lifeEnded = 'LifeEnded';
 
   // Meta
   static const stateLoaded = 'StateLoaded';

@@ -98,6 +98,61 @@ class CampaignScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if (campaign.opponents.isNotEmpty)
+              Panel(
+                title: 'Rival moves',
+                trailing: '${campaign.opponents.length} machines',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final rival in campaign.opponents)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    rival.name,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                                Pill(
+                                  text: rival.negative ? 'negative' : '\$${rival.spend ~/ 1000}k spent',
+                                  color: rival.negative ? kCrimson : kGold,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              rival.lastMove,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.white54,
+                                height: 1.35,
+                              ),
+                            ),
+                            if (rival.targetWardIds.isNotEmpty)
+                              Text(
+                                'Targeting ${rival.targetWardIds.map((id) => _wardName(campaign, id)).join(', ')}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Colors.white38,
+                                  height: 1.35,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (campaign.events.isNotEmpty)
               Panel(
                 title: 'On the trail',
@@ -262,6 +317,13 @@ class CampaignScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _wardName(CampaignState campaign, String id) {
+    for (final ward in campaign.wards) {
+      if (ward.id == id) return ward.name;
+    }
+    return id;
   }
 
   String _trailSummary(CampaignState campaign) {

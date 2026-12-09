@@ -10,6 +10,7 @@ import '../../modules/economy/economy_state.dart';
 import '../../modules/elections/election_state.dart';
 import '../../modules/intelligence/intelligence_state.dart';
 import '../../modules/legacy/legacy_state.dart';
+import '../../modules/map/map_state.dart';
 import '../../modules/legislature/legislature_state.dart';
 import '../../modules/media/media_state.dart';
 import '../../modules/parties/party_state.dart';
@@ -78,6 +79,7 @@ class GameState {
   CampaignState campaign;
   OfficeState office;
   PressState press;
+  MapState map;
 
   List<DecisionCard> pendingCards;
   List<ChronicleEntry> chronicle;
@@ -107,6 +109,7 @@ class GameState {
     CampaignState? campaign,
     OfficeState? office,
     PressState? press,
+    MapState? map,
     this.tick = 0,
     this.difficulty = Difficulty.normal,
     this.ironman = false,
@@ -121,6 +124,7 @@ class GameState {
         campaign = campaign ?? CampaignState(),
         office = office ?? OfficeState(),
         press = press ?? PressState(),
+        map = map ?? MapState(),
         pendingCards = pendingCards ?? [],
         chronicle = chronicle ?? [],
         storySeen = storySeen ?? [],
@@ -184,6 +188,7 @@ class GameState {
         'campaign': campaign.toJson(),
         'office': office.toJson(),
         'press': press.toJson(),
+        'map': map.toJson(),
         'pendingCards': pendingCards.map((c) => c.toJson()).toList(),
         'chronicle': chronicle.map((c) => c.toJson()).toList(),
         'storySeen': storySeen,
@@ -220,6 +225,7 @@ class GameState {
       campaign: CampaignState.fromJson(section('campaign')),
       office: OfficeState.fromJson(section('office')),
       press: PressState.fromJson(section('press')),
+      map: MapState.fromJson(section('map')),
       pendingCards: ((json['pendingCards'] as List?) ?? const [])
           .map((e) => DecisionCard.fromJson(Map<String, Object?>.from(e as Map)))
           .toList(),

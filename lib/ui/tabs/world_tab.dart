@@ -4,6 +4,7 @@ import '../../core/state/game_state.dart';
 import '../../modules/persona/persona_state.dart';
 import '../screens/election_screen.dart';
 import '../screens/end_screen.dart';
+import '../screens/map_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/game_scope.dart';
@@ -73,6 +74,29 @@ class WorldTab extends StatelessWidget {
               const Text(
                 'Growth, last 30 recorded quarters. Bars below zero are contractions.',
                 style: TextStyle(fontSize: 9.5, color: Colors.white38, height: 1.3),
+              ),
+            ],
+          ),
+        ),
+        Panel(
+          title: 'Country map',
+          trailing: '${state.map.wards.length} wards',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Regions and wards change hands across the decades. Every change keeps '
+                'the year and the reason.',
+                style: TextStyle(fontSize: 11.5, color: Colors.white60, height: 1.4),
+              ),
+              const SizedBox(height: 8),
+              CardTile(
+                title: 'Open the living map',
+                subtitle: 'Holders, margins and the history of every flip',
+                icon: Icons.public,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MapScreen()),
+                ),
               ),
             ],
           ),
@@ -389,6 +413,15 @@ class _SystemsPanel extends StatelessWidget {
         'Legislature',
         '${l.pending.length} pending, ${l.billsPassed} passed, gridlock ${l.gridlock}',
         status: 'order paper',
+      ),
+      _SystemSummary(
+        'Map',
+        '${state.map.wards.length} wards, ${state.map.recentFlips.length} recent changes',
+        status: 'interactive in World',
+        action: 'Open',
+        onTap: (context) => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const MapScreen()),
+        ),
       ),
       _SystemSummary(
         'Economy',

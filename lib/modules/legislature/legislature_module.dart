@@ -1,6 +1,7 @@
 import '../../core/bus/sim_event.dart';
 import '../../core/module.dart';
 import '../parties/party_state.dart';
+import '../people/people_state.dart';
 import '../persona/persona_state.dart';
 import 'legislature_state.dart';
 
@@ -69,6 +70,15 @@ class LegislatureModule extends SimModule {
       support += party.seats * affinity;
     }
     if (ctx.persona.office.rank >= 4) support += ctx.persona.influence * 1.5;
+    // Named people whip votes. A popular sponsor brings bodies; a grudge
+    // takes them away. This is what makes the house feel lived in.
+    for (final entry in bill.whips.entries) {
+      final person = ctx.people.byId(entry.key);
+      if (person == null || !person.alive) continue;
+      final weight = 3 + person.power / 9 + person.rank * 1.5;
+      support += entry.value == 'for' ? weight : -weight;
+    }
+    if (bill.sponsorPersonId != null) support += 6;
     return support.round().clamp(0, ctx.legislature.totalSeats);
   }
 
@@ -142,6 +152,7 @@ class LegislatureModule extends SimModule {
       ],
       introducedTick: ctx.tick,
     );
+    _assignWhips(ctx, bill);
     ctx.legislature.bills.add(bill);
     ctx.emit(EventTypes.billProposed,
         data: {'billId': bill.id, 'title': bill.title, 'category': 'budget'});
@@ -161,11 +172,79 @@ class LegislatureModule extends SimModule {
       introducedTick: ctx.tick,
       support: 0,
     );
+    _assignSponsor(ctx, bill);
+    _assignWhips(ctx, bill);
+    _maybeBuryClause(ctx, bill);
     ctx.legislature.bills.add(bill);
-    ctx.emit(EventTypes.billProposed, data: {'billId': bill.id, 'title': bill.title});
+    ctx.emit(EventTypes.billProposed, data: {
+      'billId': bill.id,
+      'title': bill.title,
+      'sponsorPersonId': bill.sponsorPersonId ?? '',
+      'sponsor': bill.sponsor,
+    });
     if (ctx.persona.office.rank >= 4) {
       ctx.note('A new bill is on the order paper: ${bill.title}.');
     }
+  }
+
+  /// A named person sometimes owns the bill, instead of "the government".
+  void _assignSponsor(SimContext ctx, Bill bill) {
+    final pool = ctx.people.living
+        .where((p) => !p.retired && p.power > 25)
+        .toList();
+    if (pool.isEmpty || !ctx.rng.chance(0.55)) return;
+    pool.sort((a, b) => b.power.compareTo(a.power));
+    final person = ctx.rng.pick(pool.take(4).toList());
+    bill.sponsorPersonId = person.id;
+    bill.sponsor = person.name;
+    for (final clause in bill.clauses) {
+      bill.clauseOwners[clause] = person.id;
+    }
+    ctx.note('${person.name} is sponsoring ${bill.title}.',
+        cause: 'personal ambition: ${person.ambition.toLowerCase()}');
+  }
+
+  void _assignWhips(SimContext ctx, Bill bill) {
+    final people = ctx.people.living.where((p) => !p.retired).toList();
+    if (people.isEmpty) return;
+    people.sort((a, b) => b.power.compareTo(a.power));
+    for (final person in people.take(7)) {
+      if (person.id == bill.sponsorPersonId) {
+        bill.whips[person.id] = 'for';
+        continue;
+      }
+      final sameParty = person.partyId == ctx.parties.playerPartyId;
+      final revenge = person.ambition.toLowerCase().contains('revenge') ||
+          person.ambition.toLowerCase().contains('ruin');
+      final score = person.opinion +
+          (sameParty ? 12 : -8) +
+          (revenge ? -22 : 0) +
+          (person.rank >= 4 && person.opinion < 0 ? -10 : 0);
+      bill.whips[person.id] = score >= 0 ? 'for' : 'against';
+    }
+  }
+
+  /// A minister with a grudge can bury one clause before the vote.
+  void _maybeBuryClause(SimContext ctx, Bill bill) {
+    if (bill.clauses.isEmpty) return;
+    final enemies = ctx.people.living
+        .where((p) => p.opinion <= -20 && (p.rank >= 4 || p.power >= 55))
+        .toList();
+    if (enemies.isEmpty || !ctx.rng.chance(0.5)) return;
+    enemies.sort((a, b) => a.opinion.compareTo(b.opinion));
+    final enemy = enemies.first;
+    final clause = bill.clauses.removeLast();
+    bill.buriedClauses.add(clause);
+    bill.clauseOwners[clause] = enemy.id;
+    bill.effects.updateAll((_, value) => (value * 0.75).round());
+    bill.ideologyLoad.updateAll((_, value) => (value * 0.8).round());
+    ctx.emit(EventTypes.clauseBuried, data: {
+      'billId': bill.id,
+      'personId': enemy.id,
+      'name': enemy.name,
+      'clause': clause,
+    }, because: '${enemy.name} used his committee majority');
+    ctx.note('${enemy.name} buried "$clause" in committee.', cause: 'a grudge');
   }
 
   String _sponsor(SimContext ctx) {
@@ -232,6 +311,64 @@ class LegislatureModule extends SimModule {
           ctx.emit(EventTypes.billAmended, data: {'billId': bill.id, 'title': bill.title});
           ctx.note('You watered down ${bill.title} in committee.', cause: 'amendment');
         }
+        return true;
+      case 'tradeVote':
+        final id = args['billId'] as String?;
+        final personId = args['personId'] as String?;
+        final offer = args['offer'] as String? ?? 'favour';
+        final person = ctx.people.byId(personId ?? '');
+        if (person == null || !person.alive) return true;
+        Bill? target;
+        for (final bill in ctx.legislature.bills) {
+          if (bill.id == id && !bill.resolved) target = bill;
+        }
+        if (target == null) return true;
+        final cost = offer == 'cash' ? 3000 : (offer == 'post' ? 4 : 2);
+        if (offer == 'cash' && ctx.persona.cash < cost) {
+          ctx.note('You cannot cover that offer.');
+          return true;
+        }
+        if (offer != 'cash' && ctx.persona.influence < cost) {
+          ctx.note('You have no favour left to trade.');
+          return true;
+        }
+        if (offer == 'cash') {
+          ctx.persona.cash -= cost;
+        } else {
+          ctx.persona.influence -= cost;
+        }
+        if (offer == 'post') {
+          ctx.patronage.cronyism = SimContext.clamp(ctx.patronage.cronyism + 3, 0, 100);
+        }
+        final bonus = offer == 'post' ? 35 : (offer == 'favour' ? 25 : 18);
+        if (person.opinion + bonus < -30) {
+          person.opinion = SimContext.clamp(person.opinion - 2, -100, 100);
+          ctx.note('${person.name} refused your offer and kept the receipt.',
+              cause: 'the grudge is older than the favour');
+          return true;
+        }
+        target.whips[person.id] = 'for';
+        target.support = SimContext.clamp(
+          target.support + 4 + person.power ~/ 8,
+          0,
+          ctx.legislature.totalSeats,
+        );
+        person.opinion = SimContext.clamp(person.opinion + 10, -100, 100);
+        person.remember(MemoryEntry(
+          year: ctx.year,
+          week: ctx.week,
+          text: 'You bought his vote on ${target.title} with a ${offer == 'cash' ? 'payment' : offer}.',
+          delta: 10,
+          kind: 'vote',
+        ));
+        ctx.emit(EventTypes.voteTraded, data: {
+          'billId': target.id,
+          'personId': person.id,
+          'name': person.name,
+          'offer': offer,
+        }, because: 'a vote for a favour');
+        ctx.note('${person.name} will vote for ${target.title}. The favour is owed.',
+            cause: 'vote trade');
         return true;
       case 'whipVote':
         final id = args['billId'] as String?;

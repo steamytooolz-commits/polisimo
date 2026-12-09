@@ -17,6 +17,12 @@ class Ward {
   double lastShare;
   String? lastWinner;
 
+  /// 0-100. Pressure the rival machines put on this ward this campaign.
+  int opponentPressure;
+
+  /// Cash the rivals spent here, for the breakdown screen.
+  int opponentSpend;
+
   Ward({
     required this.id,
     required this.name,
@@ -28,6 +34,8 @@ class Ward {
     this.incumbentPartyId = 'unity',
     this.lastShare = 0,
     this.lastWinner,
+    this.opponentPressure = 0,
+    this.opponentSpend = 0,
   });
 
   Map<String, Object?> toJson() => {
@@ -41,6 +49,8 @@ class Ward {
         'incumbentPartyId': incumbentPartyId,
         'lastShare': lastShare,
         'lastWinner': lastWinner,
+        'opponentPressure': opponentPressure,
+        'opponentSpend': opponentSpend,
       };
 
   static Ward fromJson(Map<String, Object?> json) => Ward(
@@ -54,6 +64,8 @@ class Ward {
         incumbentPartyId: json['incumbentPartyId'] as String? ?? 'unity',
         lastShare: (json['lastShare'] as num?)?.toDouble() ?? 0,
         lastWinner: json['lastWinner'] as String?,
+        opponentPressure: (json['opponentPressure'] as num?)?.toInt() ?? 0,
+        opponentSpend: (json['opponentSpend'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -131,6 +143,53 @@ class WardResult {
       );
 }
 
+/// A rival party's campaign machine. It has money, targets and a temper.
+class OpponentCampaign {
+  final String partyId;
+  String name;
+  int funds;
+  int spend;
+  List<String> targetWardIds;
+  bool negative;
+  int endorsements;
+  String lastMove;
+
+  OpponentCampaign({
+    required this.partyId,
+    required this.name,
+    this.funds = 0,
+    this.spend = 0,
+    List<String>? targetWardIds,
+    this.negative = false,
+    this.endorsements = 0,
+    this.lastMove = 'Still setting up the office.',
+  }) : targetWardIds = targetWardIds ?? [];
+
+  Map<String, Object?> toJson() => {
+        'partyId': partyId,
+        'name': name,
+        'funds': funds,
+        'spend': spend,
+        'targetWardIds': targetWardIds,
+        'negative': negative,
+        'endorsements': endorsements,
+        'lastMove': lastMove,
+      };
+
+  static OpponentCampaign fromJson(Map<String, Object?> json) => OpponentCampaign(
+        partyId: json['partyId'] as String? ?? '',
+        name: json['name'] as String? ?? 'Rival',
+        funds: (json['funds'] as num?)?.toInt() ?? 0,
+        spend: (json['spend'] as num?)?.toInt() ?? 0,
+        targetWardIds: ((json['targetWardIds'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        negative: json['negative'] as bool? ?? false,
+        endorsements: (json['endorsements'] as num?)?.toInt() ?? 0,
+        lastMove: json['lastMove'] as String? ?? '',
+      );
+}
+
 class CampaignState {
   bool active;
   String office;
@@ -159,6 +218,7 @@ class CampaignState {
   String? coalitionPartnerId;
   bool coalitionFormed;
   bool hungParliament;
+  List<OpponentCampaign> opponents;
 
   /// Tick of the last resolved campaign, so other systems can avoid
   /// double-counting the same result.
@@ -192,13 +252,15 @@ class CampaignState {
     this.coalitionPartnerId,
     this.coalitionFormed = false,
     this.hungParliament = false,
+    List<OpponentCampaign>? opponents,
     this.lastResolvedTick = -999,
     this.playerPartyId = 'unity',
   })  : endorsements = endorsements ?? [],
         events = events ?? [],
         wards = wards ?? [],
         lastWards = lastWards ?? [],
-        lastSeatsByParty = lastSeatsByParty ?? {};
+        lastSeatsByParty = lastSeatsByParty ?? {},
+        opponents = opponents ?? [];
 
   bool get isLocal => office == 'councillor' || office == 'mayor';
 
@@ -241,6 +303,7 @@ class CampaignState {
         'coalitionPartnerId': coalitionPartnerId,
         'coalitionFormed': coalitionFormed,
         'hungParliament': hungParliament,
+        'opponents': opponents.map((o) => o.toJson()).toList(),
         'lastResolvedTick': lastResolvedTick,
         'playerPartyId': playerPartyId,
       };
@@ -280,6 +343,9 @@ class CampaignState {
         coalitionPartnerId: json['coalitionPartnerId'] as String?,
         coalitionFormed: json['coalitionFormed'] as bool? ?? false,
         hungParliament: json['hungParliament'] as bool? ?? false,
+        opponents: ((json['opponents'] as List?) ?? const [])
+            .map((e) => OpponentCampaign.fromJson(Map<String, Object?>.from(e as Map)))
+            .toList(),
         lastResolvedTick: (json['lastResolvedTick'] as num?)?.toInt() ?? -999,
         playerPartyId: json['playerPartyId'] as String? ?? 'unity',
       );
