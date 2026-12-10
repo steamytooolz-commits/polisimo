@@ -23,6 +23,7 @@ import '../../modules/conditions/conditions_state.dart';
 import '../../modules/crime/crime_state.dart';
 import '../../modules/dynasty/dynasty_state.dart';
 import '../../modules/plots/plot_state.dart';
+import '../../modules/syndicate/syndicate_state.dart';
 import '../../modules/offices/office_state.dart';
 import '../../modules/people/people_state.dart';
 import '../../modules/persona/persona_state.dart';
@@ -94,6 +95,7 @@ class GameState {
   CrimeState crime;
   PlotState plots;
   DynastyState dynasty;
+  SyndicateState syndicate;
 
   List<DecisionCard> pendingCards;
   List<ChronicleEntry> chronicle;
@@ -134,6 +136,7 @@ class GameState {
     CrimeState? crime,
     PlotState? plots,
     DynastyState? dynasty,
+    SyndicateState? syndicate,
     this.tick = 0,
     this.difficulty = Difficulty.normal,
     this.ironman = false,
@@ -156,6 +159,7 @@ class GameState {
         crime = crime ?? CrimeState(),
         plots = plots ?? PlotState(),
         dynasty = dynasty ?? DynastyState(),
+        syndicate = syndicate ?? SyndicateState(),
         pendingCards = pendingCards ?? [],
         chronicle = chronicle ?? [],
         storySeen = storySeen ?? [],
@@ -163,8 +167,8 @@ class GameState {
 
   /// Save format version. Version 2 added the life sim and the living map.
   /// Version 3 adds the living cast, the city, conditions, crime, plots and
-  /// the dynasty.
-  static const int currentVersion = 3;
+  /// the dynasty. Version 4 adds the syndicate and skill milestones.
+  static const int currentVersion = 4;
 
   int get year => clock.year;
   int get week => clock.week;
@@ -232,6 +236,7 @@ class GameState {
         'crime': crime.toJson(),
         'plots': plots.toJson(),
         'dynasty': dynasty.toJson(),
+        'syndicate': syndicate.toJson(),
         'pendingCards': pendingCards.map((c) => c.toJson()).toList(),
         'chronicle': chronicle.map((c) => c.toJson()).toList(),
         'storySeen': storySeen,
@@ -251,6 +256,7 @@ class GameState {
     }
     final clock = GameClock.fromJson(section('clock'));
     final persona = PersonaState.fromJson(section('persona'));
+    if (version < 4) persona.ensureSkillTracks();
     final life = json['life'] is Map
         ? LifeState.fromJson(section('life'))
         : _migrateLife(persona, clock);
@@ -273,6 +279,9 @@ class GameState {
       plots: json['plots'] is Map ? PlotState.fromJson(section('plots')) : PlotState(),
       dynasty:
           json['dynasty'] is Map ? DynastyState.fromJson(section('dynasty')) : DynastyState(),
+      syndicate: json['syndicate'] is Map
+          ? SyndicateState.fromJson(section('syndicate'))
+          : SyndicateState(),
       relationships: RelationshipState.fromJson(section('relationships')),
       parties: PartyState.fromJson(section('parties')),
       elections: ElectionState.fromJson(section('elections')),

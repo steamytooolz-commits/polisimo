@@ -56,6 +56,7 @@ class DirtScreen extends StatelessWidget {
             _SecretTile(
               secret: secret,
               subject: state.people.byId(secret.subjectId)?.name ?? 'Someone',
+              knownBy: _peopleWhoKnow(state, secret),
               onBlackmail: () {
                 controller.act('blackmailSecret', {'secretId': secret.id});
                 showToast(context, 'You made the call.');
@@ -87,9 +88,24 @@ class DirtScreen extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             '${secret.year} · severity ${secret.severity}/5 · '
-                            'held by ${_peopleWhoKnow(state, secret)}',
+                            'pressure ${secret.pressure}/100 · known by ${_peopleWhoKnow(state, secret)}',
                             style: const TextStyle(fontSize: 11, color: kCrimson),
                           ),
+                          const SizedBox(height: 6),
+                          ActionWrap([
+                            SmallAction('Buy silence', onPressed: () {
+                              controller.act('buySilence', {'secretId': secret.id});
+                              showToast(context, 'You paid for quiet.');
+                            }),
+                            SmallAction('Confess first', filled: true, onPressed: () {
+                              controller.act('confessSecret', {'secretId': secret.id});
+                              showToast(context, 'You told it first.');
+                            }),
+                            SmallAction('Attack the source', onPressed: () {
+                              controller.act('attackSource', {'secretId': secret.id});
+                              showToast(context, 'You went after the source.');
+                            }),
+                          ]),
                         ],
                       ),
                     ),
@@ -137,12 +153,14 @@ class DirtScreen extends StatelessWidget {
 class _SecretTile extends StatelessWidget {
   final Secret secret;
   final String subject;
+  final String knownBy;
   final VoidCallback onBlackmail;
   final VoidCallback onExpose;
 
   const _SecretTile({
     required this.secret,
     required this.subject,
+    required this.knownBy,
     required this.onBlackmail,
     required this.onExpose,
   });
@@ -156,6 +174,11 @@ class _SecretTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(secret.text, style: const TextStyle(fontSize: 13, height: 1.45)),
+          const SizedBox(height: 4),
+          Text(
+            'Known by: $knownBy. Pressure: ${secret.pressure}/100.',
+            style: const TextStyle(fontSize: 11, color: Colors.white54, height: 1.4),
+          ),
           const SizedBox(height: 6),
           Text(
             'Worth about \$${secret.worth}. A blackmail costs their goodwill. '

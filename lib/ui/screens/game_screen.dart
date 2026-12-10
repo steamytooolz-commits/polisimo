@@ -18,7 +18,9 @@ import 'end_screen.dart';
 import 'inbox_screen.dart';
 import 'dirt_screen.dart';
 import 'city_screen.dart';
+import 'activities_screen.dart';
 import 'crime_screen.dart';
+import 'syndicate_screen.dart';
 import 'plots_screen.dart';
 import 'family_screen.dart';
 import 'life_timeline_screen.dart';
@@ -127,6 +129,14 @@ class _GameScreenState extends State<GameScreen> {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const CrimeScreen()),
                   );
+                case 'syndicate':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SyndicateScreen()),
+                  );
+                case 'activities':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ActivitiesScreen()),
+                  );
                 case 'plots':
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PlotsScreen()),
@@ -203,7 +213,9 @@ class _GameScreenState extends State<GameScreen> {
               PopupMenuItem(value: 'dirt', child: Text('Dirt')),
               PopupMenuItem(value: 'city', child: Text('City')),
               PopupMenuItem(value: 'crime', child: Text('Crime')),
+              PopupMenuItem(value: 'syndicate', child: Text('Syndicate')),
               PopupMenuItem(value: 'plots', child: Text('Plots')),
+              PopupMenuItem(value: 'activities', child: Text('Skills and activities')),
               PopupMenuItem(value: 'family', child: Text('Family')),
               PopupMenuItem(value: 'school', child: Text('School')),
               PopupMenuItem(value: 'work', child: Text('Work')),

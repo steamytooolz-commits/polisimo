@@ -48,6 +48,7 @@ class CastModule extends SimModule {
       _motivePass(ctx, (ctx.week ~/ 4) % 4);
     }
     if (ctx.week % 3 == 2) _messageTopUp(ctx);
+    _spreadSecrets(ctx);
     if (ctx.week == 1) _yearlyDirt(ctx);
   }
 
@@ -671,6 +672,143 @@ class CastModule extends SimModule {
     });
   }
 
+  /// A secret travels through the cast one person at a time. Each new holder
+  /// adds pressure; the press only needs one of them to talk.
+  void _spreadSecrets(SimContext ctx) {
+    for (final secret in List<Secret>.from(ctx.cast.secrets)) {
+      if (secret.exposed) continue;
+      secret.weeksAlive += 1;
+      if (secret.knownBy.length < 12 && ctx.rng.chance(0.35)) {
+        final carriers = secret.knownBy.where((id) => id != 'player' && id != 'press').toList();
+        if (carriers.isNotEmpty) {
+          final carrier = ctx.people.byId(carriers[ctx.rng.range(0, carriers.length - 1)]);
+          if (carrier != null) {
+            final bonds = carrier.bonds.entries
+                .where((e) => e.value > 10 && !secret.knownBy.contains(e.key))
+                .toList();
+            if (bonds.isNotEmpty) {
+              final next = bonds[ctx.rng.range(0, bonds.length - 1)].key;
+              final listener = ctx.people.byId(next);
+              if (listener != null) {
+                secret.knownBy.add(listener.id);
+                listener.mood = SimContext.clamp(listener.mood - secret.severity, 0, 100);
+                if (ctx.rng.chance(0.18)) {
+                  ctx.note('${carrier.name} told ${listener.name} what they knew about '
+                      '${secret.subjectId == 'player' ? 'you' : (ctx.people.byId(secret.subjectId)?.name ?? 'someone')}.',
+                      cause: 'a story with legs');
+                }
+              }
+            }
+          }
+        }
+      }
+      secret.pressure = SimContext.clamp(
+        secret.pressure +
+            secret.severity * 2 +
+            (secret.knownBy.length > 3 ? 2 : 0) +
+            (secret.kind == 'crime' || secret.kind == 'murder' ? 2 : 0),
+        0,
+        100,
+      );
+      final threshold = secret.subjectId == 'player' ? 26 : 58;
+      if (secret.pressure >= threshold && ctx.rng.chance(secret.pressure / 220)) {
+        secret.exposed = true;
+        final subject = secret.subjectId == 'player'
+            ? 'you'
+            : (ctx.people.byId(secret.subjectId)?.name ?? 'someone');
+        ctx.media.scandalHeat = SimContext.clamp(
+          ctx.media.scandalHeat + secret.severity * 2,
+          0,
+          100,
+        );
+        ctx.emit(EventTypes.scandalExposed, data: {
+          'title': secret.text,
+          'severity': secret.severity * 5,
+          'leak': true,
+          'spread': true,
+        });
+        ctx.note('The story about $subject reached the press. It travelled through '
+            '${secret.knownBy.length} people first.', cause: 'a secret with a date');
+      }
+    }
+  }
+
+  void _buySilence(SimContext ctx, Map<String, Object?> args) {
+    final secret = ctx.cast.secretById(args['secretId'] as String? ?? '');
+    if (secret == null || secret.exposed) return;
+    final cost = 800 + secret.severity * 900;
+    if (ctx.persona.cash < cost) {
+      ctx.note('Silence costs \$$cost. You do not have it.');
+      return;
+    }
+    ctx.persona.cash -= cost;
+    secret.pressure = SimContext.clamp(secret.pressure - 24, 0, 100);
+    if (secret.knownBy.length > 2) {
+      final removable = secret.knownBy.lastWhere((id) => id != 'player' && id != 'press',
+          orElse: () => 'player');
+      if (removable != 'player') {
+        secret.knownBy.remove(removable);
+        final person = ctx.people.byId(removable);
+        if (person != null) {
+          person.opinion = SimContext.clamp(person.opinion + 6, -100, 100);
+          person.remember(MemoryEntry(
+            year: ctx.year,
+            week: ctx.week,
+            text: 'You paid for their silence in ${ctx.year}. It was not an insult.',
+            delta: 6,
+            kind: 'money',
+          ));
+        }
+      }
+    }
+    ctx.persona.notoriety = SimContext.clamp(ctx.persona.notoriety + 1, 0, 100);
+    ctx.note('You bought silence for \$$cost. One fewer person knows.', cause: 'a price for quiet');
+  }
+
+  void _confessSecret(SimContext ctx, Map<String, Object?> args) {
+    final secret = ctx.cast.secretById(args['secretId'] as String? ?? '');
+    if (secret == null || secret.exposed) return;
+    secret
+      ..exposed = true
+      ..pressure = 0;
+    ctx.persona.approval = SimContext.clamp(ctx.persona.approval - 4, 0, 100);
+    ctx.persona.integrity = SimContext.clamp(ctx.persona.integrity + 4, 0, 100);
+    ctx.media.scandalHeat = SimContext.clamp(ctx.media.scandalHeat - 8, 0, 100);
+    ctx.emit(EventTypes.scandalExposed, data: {
+      'title': secret.text,
+      'severity': secret.severity * 2,
+      'confession': true,
+    });
+    ctx.note('You told the story first, in your own words. It cost less than being caught.',
+        cause: 'the truth, early');
+  }
+
+  void _attackSource(SimContext ctx, Map<String, Object?> args) {
+    final secret = ctx.cast.secretById(args['secretId'] as String? ?? '');
+    if (secret == null || secret.exposed) return;
+    final holder = ctx.people.byId(secret.holderId);
+    if (holder == null) return;
+    if (ctx.persona.cash < 500) {
+      ctx.note('A source needs money and a reason. You have neither.');
+      return;
+    }
+    ctx.persona.cash -= 500;
+    secret.pressure = SimContext.clamp(secret.pressure - 12, 0, 100);
+    holder
+      ..opinion = SimContext.clamp(holder.opinion - 28, -100, 100)
+      ..threat = SimContext.clamp(holder.threat + 10, 0, 100);
+    holder.remember(MemoryEntry(
+      year: ctx.year,
+      week: ctx.week,
+      text: 'You came for them over what they knew in ${ctx.year}.',
+      delta: -28,
+      kind: 'threat',
+    ));
+    ctx.persona.notoriety = SimContext.clamp(ctx.persona.notoriety + 3, 0, 100);
+    ctx.note('You went after ${holder.name}. The story slowed. The person did not forget.',
+        cause: 'a source, warned');
+  }
+
   // ------------------------------------------------------------ dirt & hooks
 
   void _yearlyDirt(SimContext ctx) {
@@ -789,6 +927,15 @@ class CastModule extends SimModule {
         return true;
       case 'exposeSecret':
         _expose(ctx, args);
+        return true;
+      case 'buySilence':
+        _buySilence(ctx, args);
+        return true;
+      case 'confessSecret':
+        _confessSecret(ctx, args);
+        return true;
+      case 'attackSource':
+        _attackSource(ctx, args);
         return true;
       default:
         return false;

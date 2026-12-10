@@ -174,6 +174,7 @@ class LifeModule extends SimModule {
     }
     if (life.debt > 60000 && persona.cash < 2000 && ctx.rng.chance(0.3)) {
       life.debt = 0;
+      life.flags.add('bankrupt');
       life.home = 'rented flat';
       life.happiness = SimContext.clamp(life.happiness - 8, 0, 100);
       life.reputation = SimContext.clamp(life.reputation - 6, 0, 100);

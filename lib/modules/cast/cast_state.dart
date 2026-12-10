@@ -81,6 +81,10 @@ class Secret {
   final List<String> knownBy;
   bool exposed;
 
+  /// How far the story has travelled and how close it is to print.
+  int pressure;
+  int weeksAlive;
+
   Secret({
     required this.id,
     required this.subjectId,
@@ -91,6 +95,8 @@ class Secret {
     required this.holderId,
     List<String>? knownBy,
     this.exposed = false,
+    this.pressure = 0,
+    this.weeksAlive = 0,
   }) : knownBy = knownBy ?? [];
 
   int get worth => severity * 900;
@@ -107,6 +113,8 @@ class Secret {
         'holderId': holderId,
         'knownBy': knownBy,
         'exposed': exposed,
+        'pressure': pressure,
+        'weeksAlive': weeksAlive,
       };
 
   static Secret fromJson(Map<String, Object?> json) => Secret(
@@ -119,6 +127,8 @@ class Secret {
         holderId: json['holderId'] as String? ?? '',
         knownBy: ((json['knownBy'] as List?) ?? const []).map((e) => e.toString()).toList(),
         exposed: json['exposed'] as bool? ?? false,
+        pressure: (json['pressure'] as num?)?.toInt() ?? 0,
+        weeksAlive: (json['weeksAlive'] as num?)?.toInt() ?? 0,
       );
 }
 

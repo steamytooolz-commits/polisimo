@@ -17,6 +17,7 @@ import '../modules/conditions/conditions_state.dart';
 import '../modules/crime/crime_state.dart';
 import '../modules/dynasty/dynasty_state.dart';
 import '../modules/plots/plot_state.dart';
+import '../modules/syndicate/syndicate_state.dart';
 import '../modules/media/media_state.dart';
 import '../modules/offices/office_state.dart';
 import '../modules/parties/party_state.dart';
@@ -173,6 +174,7 @@ class WorldFactory {
       conditions: ConditionsState(),
       crime: CrimeState(),
       plots: PlotState(),
+      syndicate: SyndicateState(),
       dynasty: DynastyState(familyName: persona.name.split(' ').last, founderName: persona.name),
       life: startAtBirth
           ? _buildLife(rng, persona, startYear)

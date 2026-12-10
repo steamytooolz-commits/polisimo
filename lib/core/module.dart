@@ -20,6 +20,7 @@ import '../modules/conditions/conditions_state.dart';
 import '../modules/crime/crime_state.dart';
 import '../modules/dynasty/dynasty_state.dart';
 import '../modules/plots/plot_state.dart';
+import '../modules/syndicate/syndicate_state.dart';
 import '../modules/offices/office_state.dart';
 import '../modules/parties/party_state.dart';
 import '../modules/people/people_state.dart';
@@ -100,6 +101,7 @@ class SimContext {
   CrimeState get crime => state.crime;
   PlotState get plots => state.plots;
   DynastyState get dynasty => state.dynasty;
+  SyndicateState get syndicate => state.syndicate;
 
   void emit(String type, {Map<String, Object?> data = const {}, String? because}) {
     outbox.add(SimEvent(type, tick: tick, data: data, because: because));

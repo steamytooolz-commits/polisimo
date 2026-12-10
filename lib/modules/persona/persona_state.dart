@@ -126,7 +126,18 @@ class PersonaState {
     Map<String, int>? skills,
     List<String>? traits,
     List<String>? perks,
-  })  : skills = skills ?? {'oratory': 10, 'fundraising': 10, 'dealMaking': 10, 'spin': 10},
+  })  : skills = skills ?? {
+          'oratory': 10,
+          'fundraising': 10,
+          'dealMaking': 10,
+          'spin': 10,
+          'fitness': 20,
+          'charm': 20,
+          'intellect': 20,
+          'craft': 20,
+          'street': 10,
+          'faith': 10,
+        },
         traits = traits ?? [],
         perks = perks ?? [];
 
@@ -141,6 +152,22 @@ class PersonaState {
   int get vitality => ((health * 0.7 + mentalHealth * 0.3) - stress * 0.35).clamp(0, 100).round();
 
   int skill(String key) => skills[key] ?? 0;
+
+  /// Version 4 saves add the six life tracks. Older saves keep their political
+  /// skills and gain the life tracks at their starting values.
+  void ensureSkillTracks() {
+    const defaults = {
+      'fitness': 20,
+      'charm': 20,
+      'intellect': 20,
+      'craft': 20,
+      'street': 10,
+      'faith': 10,
+    };
+    for (final entry in defaults.entries) {
+      skills.putIfAbsent(entry.key, () => entry.value);
+    }
+  }
 
   int weeklySalary() => (office.annualSalary / 52).round();
 

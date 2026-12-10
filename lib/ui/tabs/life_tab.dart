@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../modules/life/life_state.dart';
 import '../../modules/persona/persona_state.dart';
+import '../screens/activities_screen.dart';
 import '../screens/family_screen.dart';
 import '../screens/life_timeline_screen.dart';
 import '../screens/money_screen.dart';
@@ -97,6 +98,12 @@ class LifeTab extends StatelessWidget {
                   'Money and home',
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const MoneyScreen()),
+                  ),
+                ),
+                SmallAction(
+                  'Skills',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ActivitiesScreen()),
                   ),
                 ),
               ]),

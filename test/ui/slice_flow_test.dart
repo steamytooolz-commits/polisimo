@@ -107,6 +107,8 @@ void main() {
     // 5. One election, held from the election centre.
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Election centre'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Election centre'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hold the general election'));
@@ -121,6 +123,8 @@ void main() {
 
     // 6. End-of-career summary.
     await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Career summary'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Career summary'));
     await tester.pumpAndSettle();

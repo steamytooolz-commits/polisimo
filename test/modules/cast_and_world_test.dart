@@ -130,7 +130,54 @@ void main() {
     });
   });
 
-  group('save version three', () {
+  group('stage c systems', () {
+    test('a secret gains pressure and a new holder', () {
+      final state = makeWorld(seed: 'scandal-spread');
+      final subject = state.people.living.first;
+      state.cast.addSecret(Secret(
+        id: 'spread_test',
+        subjectId: 'player',
+        kind: 'bribe',
+        text: 'A receipt from the car park on Mill Street, dated 4 March.',
+        year: state.year,
+        severity: 4,
+        holderId: subject.id,
+        knownBy: [subject.id, 'player'],
+      ));
+      final secret = state.cast.secretById('spread_test')!;
+      final holders = secret.knownBy.length;
+      final sim = makeSim(state);
+      sim.advance(8);
+      expect(secret.pressure, greaterThan(0));
+      expect(secret.knownBy.length + (secret.exposed ? 1 : 0), greaterThanOrEqualTo(holders));
+      expect(state.cast.secrets.any((s) => s.id == 'spread_test'), isTrue);
+    });
+
+    test('a player can join the syndicate and then give evidence', () {
+      final state = makeWorld(seed: 'syndicate-join');
+      state.crime.jobsDone = 2;
+      final sim = makeSim(state);
+      sim.perform('joinSyndicate');
+      expect(state.syndicate.joined, isTrue);
+      expect(state.syndicate.rank, 1);
+      expect(state.syndicate.members, isNotEmpty);
+      sim.perform('helpPolice');
+      expect(state.syndicate.joined, isFalse);
+      expect(state.syndicate.history, isNotEmpty);
+    });
+
+    test('an activity spends money and raises its track', () {
+      final state = makeWorld(seed: 'activity');
+      state.persona.cash = 5000;
+      final before = state.persona.skill('fitness');
+      final sim = makeSim(state);
+      sim.perform('doActivity', {'activityId': 'train_baths'});
+      expect(state.persona.cash, lessThan(5000));
+      expect(state.persona.skill('fitness'), greaterThan(before));
+    });
+  });
+
+  group('save version four', () {
     test('a version two save is migrated with a city and a cast', () {
       final state = makeWorld(seed: 'migrate-v2');
       final json = state.toJson();
@@ -146,6 +193,18 @@ void main() {
       expect(loaded.city.districts.length, 5);
       expect(loaded.crime.jobsDone, 0);
       expect(loaded.dynasty.generation, 1);
+    });
+
+    test('a version three save gains a syndicate and skill milestones', () {
+      final state = makeWorld(seed: 'migrate-v3');
+      final json = state.toJson();
+      json['version'] = 3;
+      json.remove('syndicate');
+      final loaded = GameState.fromJson(json);
+      expect(loaded.syndicate.joined, isFalse);
+      expect(loaded.syndicate.rank, 0);
+      expect(loaded.syndicate.territory, isEmpty);
+      expect(loaded.persona.skill('fitness'), greaterThan(0));
     });
 
     test('a newer save is rejected', () {

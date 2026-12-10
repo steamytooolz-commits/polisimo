@@ -10,6 +10,7 @@ import '../modules/conditions/conditions_module.dart';
 import '../modules/crime/crime_module.dart';
 import '../modules/dynasty/dynasty_module.dart';
 import '../modules/plots/plot_module.dart';
+import '../modules/syndicate/syndicate_module.dart';
 import '../modules/corruption/corruption_module.dart';
 import '../modules/diplomacy/diplomacy_module.dart';
 import '../modules/economy/economy_module.dart';
@@ -18,6 +19,7 @@ import '../modules/intelligence/intelligence_module.dart';
 import '../modules/legacy/legacy_module.dart';
 import '../modules/legislature/legislature_module.dart';
 import '../modules/life/life_module.dart';
+import '../modules/lifestyle/lifestyle_module.dart';
 import '../modules/map/map_module.dart';
 import '../modules/media/media_module.dart';
 import '../modules/negotiation/negotiation_module.dart';
@@ -37,6 +39,7 @@ class GameSetup {
         CalendarModule(),
         PersonaModule(),
         LifeModule(),
+        LifestyleModule(),
         CastModule(),
         RelationshipModule(),
         PeopleModule(),
@@ -44,6 +47,7 @@ class GameSetup {
         ConditionsModule(),
         CrimeModule(),
         PlotModule(),
+        SyndicateModule(),
         PartiesModule(),
         OfficeModule(),
         ElectionsModule(),

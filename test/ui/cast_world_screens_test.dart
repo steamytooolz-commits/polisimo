@@ -5,11 +5,13 @@ import 'package:polisim/core/save/save_service.dart';
 import 'package:polisim/core/save/save_store.dart';
 import 'package:polisim/data/world_factory.dart';
 import 'package:polisim/modules/cast/cast_state.dart';
+import 'package:polisim/ui/screens/activities_screen.dart';
 import 'package:polisim/ui/screens/city_screen.dart';
 import 'package:polisim/ui/screens/crime_screen.dart';
 import 'package:polisim/ui/screens/dirt_screen.dart';
 import 'package:polisim/ui/screens/inbox_screen.dart';
 import 'package:polisim/ui/screens/plots_screen.dart';
+import 'package:polisim/ui/screens/syndicate_screen.dart';
 import 'package:polisim/ui/theme.dart';
 import 'package:polisim/ui/widgets/game_scope.dart';
 
@@ -76,6 +78,8 @@ void main() {
     'City': const CityScreen(),
     'Crime': const CrimeScreen(),
     'Plots': const PlotsScreen(),
+    'Syndicate': const SyndicateScreen(),
+    'Activities': const ActivitiesScreen(),
   };
 
   for (final entry in screens.entries) {
