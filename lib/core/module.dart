@@ -14,6 +14,12 @@ import '../modules/life/life_state.dart';
 import '../modules/map/map_state.dart';
 import '../modules/media/media_state.dart';
 import '../modules/campaign/campaign_state.dart';
+import '../modules/cast/cast_state.dart';
+import '../modules/city/city_state.dart';
+import '../modules/conditions/conditions_state.dart';
+import '../modules/crime/crime_state.dart';
+import '../modules/dynasty/dynasty_state.dart';
+import '../modules/plots/plot_state.dart';
 import '../modules/offices/office_state.dart';
 import '../modules/parties/party_state.dart';
 import '../modules/people/people_state.dart';
@@ -88,6 +94,12 @@ class SimContext {
   PressState get press => state.press;
   MapState get map => state.map;
   LifeState get life => state.life;
+  CastState get cast => state.cast;
+  CityState get city => state.city;
+  ConditionsState get conditions => state.conditions;
+  CrimeState get crime => state.crime;
+  PlotState get plots => state.plots;
+  DynastyState get dynasty => state.dynasty;
 
   void emit(String type, {Map<String, Object?> data = const {}, String? because}) {
     outbox.add(SimEvent(type, tick: tick, data: data, because: because));

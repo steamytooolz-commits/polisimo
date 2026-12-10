@@ -157,6 +157,25 @@ class EventTypes {
   static const personUltimatum = 'PersonUltimatum';
   static const gossipSpread = 'GossipSpread';
 
+  // Cast, messages and dirt
+  static const messageSent = 'MessageSent';
+  static const castMarried = 'CastMarried';
+  static const castFellOut = 'CastFellOut';
+  static const cityChanged = 'CityChanged';
+  static const conditionStarted = 'ConditionStarted';
+  static const conditionEnded = 'ConditionEnded';
+  static const crimeCommitted = 'CrimeCommitted';
+  static const crimeArrested = 'CrimeArrested';
+  static const crimeTrial = 'CrimeTrial';
+  static const plotStarted = 'PlotStarted';
+  static const plotExposed = 'PlotExposed';
+  static const plotLanded = 'PlotLanded';
+  static const scandalResurfaced = 'ScandalResurfaced';
+  static const arcStarted = 'ArcStarted';
+  static const arcStep = 'ArcStep';
+  static const arcFinished = 'ArcFinished';
+  static const heirTookOver = 'HeirTookOver';
+
   // Campaign
   static const campaignEvent = 'CampaignEvent';
   static const campaignPoll = 'CampaignPoll';

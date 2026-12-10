@@ -290,6 +290,8 @@ List<Person> buildPeople(SimRng root, List<Party> parties, String playerPartyId)
   final organiser = people.firstWhere((p) => p.id == 'person_organiser');
   final neighbour = people.firstWhere((p) => p.id == 'person_neighbour');
   final mayor = people.firstWhere((p) => p.id == 'person_mayor');
+  final union = people.firstWhere((p) => p.id == 'person_union');
+  final backbencher = people.firstWhere((p) => p.id == 'person_backbencher');
 
   void bond(Person a, Person b, int value) {
     a.bonds[b.id] = value;
@@ -314,8 +316,155 @@ List<Person> buildPeople(SimRng root, List<Party> parties, String playerPartyId)
   donor.family[mayor.id] = 'parent';
   mayor.family[donor.id] = 'child';
 
+  // The public figures get the same inner life as the rest of the cast.
+  void inner(
+    Person p, {
+    required String circle,
+    required String relation,
+    required String ambition,
+    required String fear,
+    required int mood,
+    List<String>? weights,
+    String? ward,
+  }) {
+    p
+      ..circle = circle
+      ..relation = relation
+      ..ambitionKind = ambition
+      ..fearKind = fear
+      ..mood = mood
+      ..homeWardId = ward;
+    p.traitWeights = {
+      for (final trait in p.traits) trait: 6,
+      if (weights != null) for (final w in weights) w: 5,
+    };
+    // A stable small spread so two runs do not start identical.
+    p.mood = (p.mood + rng.range(-8, 8)).clamp(0, 100).toInt();
+  }
+
+  inner(leader, circle: 'politics', relation: 'party leader', ambition: 'power', fear: 'irrelevance', mood: 48, ward: 'old_town');
+  inner(rival, circle: 'politics', relation: 'rival', ambition: 'revenge', fear: 'disgrace', mood: 42, ward: 'old_town');
+  inner(mayor, circle: 'politics', relation: 'mayor', ambition: 'power', fear: 'poverty', mood: 55, ward: 'rich_hill');
+  inner(minister, circle: 'politics', relation: 'colleague', ambition: 'safety', fear: 'disgrace', mood: 46, ward: 'old_town');
+  inner(editor, circle: 'press', relation: 'journalist', ambition: 'justice', fear: 'irrelevance', mood: 58, ward: 'old_town');
+  inner(union, circle: 'union', relation: 'union boss', ambition: 'justice', fear: 'poverty', mood: 50, ward: 'docks');
+  inner(donor, circle: 'work', relation: 'donor', ambition: 'wealth', fear: 'disgrace', mood: 60, ward: 'rich_hill');
+  inner(backbencher, circle: 'politics', relation: 'colleague', ambition: 'safety', fear: 'loneliness', mood: 44, ward: 'outer_estates');
+  inner(organiser, circle: 'politics', relation: 'organiser', ambition: 'power', fear: 'poverty', mood: 62, ward: 'outer_estates');
+  inner(defector, circle: 'politics', relation: 'enemy', ambition: 'revenge', fear: 'violence', mood: 38, ward: 'docks');
+  inner(fixer, circle: 'law', relation: 'fixer', ambition: 'wealth', fear: 'prison', mood: 54, ward: 'old_town');
+  inner(neighbour, circle: 'work', relation: 'neighbour', ambition: 'family', fear: 'poverty', mood: 52, ward: 'docks');
+
+  // Forty more people: the family, school, work, street, law, crime and faith
+  // circles that make a life feel lived rather than administered.
+  const circlePlan = <(String, String, int)>[
+    ('family', 'mother', 7),
+    ('family', 'father', 5),
+    ('family', 'sibling', 3),
+    ('school', 'school friend', 6),
+    ('work', 'workmate', 7),
+    ('work', 'boss', 4),
+    ('street', 'neighbour', 6),
+    ('street', 'landlord', 2),
+    ('law', 'lawyer', 2),
+    ('law', 'police detective', 2),
+    ('crime', 'criminal', 4),
+    ('faith', 'priest', 2),
+    ('press', 'reporter', 2),
+    ('union', 'shop steward', 3),
+    ('politics', 'ward organiser', 3),
+  ];
+  final ambitionPool = [
+    'power', 'wealth', 'love', 'family', 'revenge', 'fame', 'safety', 'faith', 'justice',
+  ];
+  const fearPool = [
+    'poverty', 'disgrace', 'violence', 'loneliness', 'irrelevance', 'death',
+  ];
+  const wardPool = <String>[
+    'old_town', 'docks', 'mill_quarter', 'rich_hill', 'outer_estates',
+  ];
+  var made = 0;
+  for (final plan in circlePlan) {
+    for (var i = 0; i < plan.$3; i++) {
+      final p = Person(
+        id: 'cast_${plan.$1}_${plan.$2.replaceAll(' ', '_')}_$i',
+        name: name(),
+        birthYear: 1960 + rng.range(-8, 30),
+        background: switch (plan.$1) {
+          'family' => 'Your ${plan.$2}',
+          'school' => 'Met you at school in Varden',
+          'work' => 'Works in the city',
+          'street' => 'Lives on your street',
+          'law' => 'Works in the courts',
+          'crime' => 'Known in the district',
+          'faith' => 'The parish priest',
+          'press' => 'A reporter on the city desk',
+          'union' => 'A shop steward at the docks',
+          _ => 'A party member',
+        },
+        partyId: plan.$1 == 'politics' ? playerPartyId : 'independent',
+        career: switch (plan.$1) {
+          'family' => plan.$2,
+          'school' => 'Old friend',
+          'work' => 'Worker',
+          'street' => 'Neighbour',
+          'law' => plan.$2,
+          'crime' => 'Fixer',
+          'faith' => 'Priest',
+          'press' => 'Reporter',
+          'union' => 'Shop steward',
+          _ => 'Organiser',
+        },
+        rank: plan.$1 == 'politics' ? 0 : 1,
+        power: rng.range(8, 40),
+        wealth: rng.range(5, 55),
+        health: rng.range(55, 95),
+        fame: rng.range(0, 25),
+        opinion: rng.range(-15, 25),
+        threat: rng.range(5, 35),
+        traits: [
+          rng.pick(const ['Loyal', 'Ruthless', 'Charming', 'Patient', 'Paranoid', 'Generous', 'Ambitious', 'Tired']),
+          rng.pick(const ['Funny in private', 'Careful with money', 'Prone to tears', 'Hard to shock']),
+        ],
+        circle: plan.$1,
+        relation: plan.$2,
+        ambitionKind: rng.pick(ambitionPool),
+        fearKind: rng.pick(fearPool),
+        mood: rng.range(28, 72),
+        homeWardId: rng.pick(wardPool),
+        secret: rng.pick(const [
+          'A debt to someone in the docks that was never written down.',
+          'A letter from a former lover, kept in a shoebox.',
+          'A night in a cell that was never charged.',
+          'A small lie on a CV that opened one door.',
+          'A favour to a councillor that was paid in cash.',
+        ]),
+      );
+      p.traitWeights = {for (final trait in p.traits) trait: rng.range(3, 8)};
+      people.add(p);
+      made++;
+    }
+  }
+
+  // A few bonds that exist before the player arrives.
+  for (var i = 0; i < 14 && people.length > 16; i++) {
+    final a = people[people.length - 1 - i];
+    final b = people[rng.range(0, people.length - 1)];
+    if (a.id == b.id) continue;
+    final value = rng.chance(0.25) ? -rng.range(25, 70) : rng.range(25, 75);
+    a.bonds[b.id] = value;
+    b.bonds[a.id] = value;
+  }
+  // The player's own family is part of the cast, not a separate list.
+  final familyNames = people.where((p) => p.circle == 'family').toList();
+  for (final member in familyNames) {
+    member.family[familyNames.first.id] = 'sibling';
+    member.bonds[familyNames.first.id] = 55;
+  }
+
   for (final person in people) {
     person.career = careerTitle(person.rank, person.partyId == playerPartyId);
   }
+  assert(made >= 30);
   return people;
 }

@@ -4,6 +4,12 @@ import 'simulation.dart';
 import 'state/game_state.dart';
 import '../modules/calendar/calendar_module.dart';
 import '../modules/campaign/campaign_module.dart';
+import '../modules/cast/cast_module.dart';
+import '../modules/city/city_module.dart';
+import '../modules/conditions/conditions_module.dart';
+import '../modules/crime/crime_module.dart';
+import '../modules/dynasty/dynasty_module.dart';
+import '../modules/plots/plot_module.dart';
 import '../modules/corruption/corruption_module.dart';
 import '../modules/diplomacy/diplomacy_module.dart';
 import '../modules/economy/economy_module.dart';
@@ -31,8 +37,13 @@ class GameSetup {
         CalendarModule(),
         PersonaModule(),
         LifeModule(),
+        CastModule(),
         RelationshipModule(),
         PeopleModule(),
+        CityModule(),
+        ConditionsModule(),
+        CrimeModule(),
+        PlotModule(),
         PartiesModule(),
         OfficeModule(),
         ElectionsModule(),
@@ -49,6 +60,7 @@ class GameSetup {
         PatronageModule(),
         NegotiationModule(),
         PressModule(),
+        DynastyModule(),
         LegacyModule(),
       ];
 

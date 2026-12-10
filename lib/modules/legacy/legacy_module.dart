@@ -133,6 +133,7 @@ class LegacyModule extends SimModule {
   void onEvent(SimContext ctx, SimEvent event) {
     switch (event.type) {
       case EventTypes.death:
+        if (event.flag('heir') || ctx.state.heirTookOverTick == ctx.tick) return;
         ctx.persona.alive = false;
         if (!ctx.legacy.gameOver) _closeTheBook(ctx, dead: true);
       case EventTypes.retired:

@@ -137,6 +137,29 @@ class EndScreen extends StatelessWidget {
             ),
           ),
           Panel(
+            title: 'The family book',
+            trailing: 'generation ${state.dynasty.generation}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                KeyValueRow('Family', state.dynasty.familyName.isEmpty ? 'Unnamed' : state.dynasty.familyName),
+                KeyValueRow('Name value', state.dynasty.reputation.toString()),
+                if (state.dynasty.heirName != null)
+                  KeyValueRow('Heir', state.dynasty.heirName!),
+                if (state.dynasty.inherited > 0)
+                  KeyValueRow('Inherited', Fmt.money(state.dynasty.inherited)),
+                for (final chapter in state.dynasty.chapters.reversed.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '${chapter.name} (${chapter.born}-${chapter.died}). ${chapter.rememberedFor}',
+                      style: const TextStyle(fontSize: 11.5, height: 1.4),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Panel(
             title: 'The obituary',
             child: Text(
               obituary,

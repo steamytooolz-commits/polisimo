@@ -1,0 +1,174 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../modules/cast/cast_state.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/game_scope.dart';
+
+/// The little black book: who knows what, what it is worth, and what can still
+/// be called in. Exposure and blackmail both start here.
+class DirtScreen extends StatelessWidget {
+  const DirtScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = GameScope.of(context);
+    final state = controller.state;
+    if (state == null) {
+      return const PhoneScaffold(
+        title: 'Dirt',
+        child: Center(child: Text('No life loaded.')),
+      );
+    }
+    final known = state.cast.knownSecrets;
+    final leverage = state.cast.leverage.where((l) => !l.used).toList();
+
+    return PhoneScaffold(
+      title: 'Dirt',
+      child: ListView(
+        key: const Key('dirt-list'),
+        padding: const EdgeInsets.only(bottom: 20),
+        children: [
+          Panel(
+            title: 'What you know',
+            trailing: '${known.length} files',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'A secret is only worth what the right person will pay for it. '
+                  'Blackmail keeps it quiet and costs a friendship. Exposure ends '
+                  'the argument and starts a scandal.',
+                  style: const TextStyle(fontSize: 12, height: 1.45, color: Colors.white60),
+                ),
+              ],
+            ),
+          ),
+          if (known.isEmpty)
+            const Panel(
+              title: 'Nothing yet',
+              child: EmptyNote(
+                'You have heard rumours. Nothing you could put on paper. Talk to people, '
+                'or let them talk to you.',
+              ),
+            ),
+          for (final secret in known)
+            _SecretTile(
+              secret: secret,
+              subject: state.people.byId(secret.subjectId)?.name ?? 'Someone',
+              onBlackmail: () {
+                controller.act('blackmailSecret', {'secretId': secret.id});
+                showToast(context, 'You made the call.');
+              },
+              onExpose: () {
+                controller.act('exposeSecret', {'secretId': secret.id});
+                showToast(context, 'You put it in the open.');
+              },
+            ),
+          Panel(
+            title: 'What they have on you',
+            trailing: '${state.cast.playerSecrets.length} live',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (state.cast.playerSecrets.isEmpty)
+                  const EmptyNote('Nothing that would end a career. Yet.')
+                else
+                  for (final secret in state.cast.playerSecrets)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            secret.text,
+                            style: const TextStyle(fontSize: 12.5, height: 1.4),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${secret.year} · severity ${secret.severity}/5 · '
+                            'held by ${_peopleWhoKnow(state, secret)}',
+                            style: const TextStyle(fontSize: 11, color: kCrimson),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          Panel(
+            title: 'Favours that can be called in',
+            trailing: '${leverage.length} live',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (leverage.isEmpty)
+                  const EmptyNote('Nobody owes you enough to act on it.')
+                else
+                  for (final lever in leverage)
+                    KeyValueRow(
+                      state.people.byId(lever.holderId)?.name ?? 'Someone',
+                      '${lever.power} power · from ${lever.year}',
+                      valueColor: kGold,
+                    ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _peopleWhoKnow(dynamic state, Secret secret) {
+    final names = <String>[];
+    for (final id in secret.knownBy) {
+      if (id == 'player') continue;
+      if (id == 'press') {
+        names.add('the press');
+        continue;
+      }
+      final person = state.people.byId(id);
+      if (person != null) names.add(person.name);
+    }
+    return names.isEmpty ? 'nobody' : names.take(3).join(', ');
+  }
+}
+
+class _SecretTile extends StatelessWidget {
+  final Secret secret;
+  final String subject;
+  final VoidCallback onBlackmail;
+  final VoidCallback onExpose;
+
+  const _SecretTile({
+    required this.secret,
+    required this.subject,
+    required this.onBlackmail,
+    required this.onExpose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Panel(
+      title: subject,
+      trailing: '${secret.year} · severity ${secret.severity}/5',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(secret.text, style: const TextStyle(fontSize: 13, height: 1.45)),
+          const SizedBox(height: 6),
+          Text(
+            'Worth about \$${secret.worth}. A blackmail costs their goodwill. '
+            'Exposure costs you their goodwill and gives the press a story.',
+            style: const TextStyle(fontSize: 11, height: 1.4, color: Colors.white54),
+          ),
+          const SizedBox(height: 6),
+          ActionWrap([
+            SmallAction('Blackmail', filled: true, onPressed: onBlackmail),
+            SmallAction('Expose', onPressed: onExpose),
+          ]),
+        ],
+      ),
+    );
+  }
+}

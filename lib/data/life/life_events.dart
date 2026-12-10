@@ -4,6 +4,7 @@ import 'any_age.dart';
 import 'childhood.dart';
 import 'elder.dart';
 import 'middle_age.dart';
+import 'new_era.dart';
 import 'teen.dart';
 import 'young_adult.dart';
 
@@ -17,6 +18,7 @@ final List<LifeEventDef> lifeEvents = [
   ...middleAgeEvents,
   ...elderEvents,
   ...anyAgeEvents,
+  ...newEraEvents,
 ];
 
 /// Events that fit this age and situation.

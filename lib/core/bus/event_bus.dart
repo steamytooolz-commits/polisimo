@@ -27,7 +27,7 @@ class EventBus {
   int totalEmitted = 0;
   int _depth = 0;
   static const int _maxDepth = 12;
-  static const int _historyCap = 600;
+  static const int _historyCap = 1200;
 
   void subscribe(String type, String owner, EventHandler handler) {
     _subs.putIfAbsent(type, () => <_Sub>[]).add(_Sub(owner, handler));

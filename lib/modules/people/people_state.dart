@@ -65,6 +65,37 @@ class Person {
   String secret;
   int secretKnown; // 0 the world keeps it, 1 the player found it
 
+  /// Where they sit in the player's life: family, school, work, street,
+  /// politics, press, law, crime, faith or union.
+  String circle;
+
+  /// How they are connected: mother, friend, colleague, rival, fixer.
+  String relation;
+
+  /// The district they live in, by id in [CityState].
+  String? homeWardId;
+
+  /// 0-100. What today feels like to them, separate from their opinion of you.
+  int mood;
+
+  /// What they are afraid of losing. It bends every choice they make.
+  String fearKind;
+
+  /// power, wealth, love, family, revenge, fame, safety, faith, justice, chaos.
+  String ambitionKind;
+
+  /// The plan they are running now. Empty when they are between plans.
+  String planVerb;
+  String? planTargetId;
+  int planStep;
+  int planSteps;
+
+  /// Secrets they hold about other people, by id in [CastState].
+  List<String> secretIds;
+
+  /// Trait name to a bias weight used by the monthly motive pass.
+  Map<String, int> traitWeights;
+
   /// 0-100. Public weight: seats, money, press access.
   int power;
   int wealth;
@@ -105,6 +136,18 @@ class Person {
     this.goalProgress = 0,
     this.secret = 'An unpaid loan from a friend in construction.',
     this.secretKnown = 0,
+    this.circle = 'politics',
+    this.relation = 'colleague',
+    this.homeWardId,
+    this.mood = 50,
+    this.fearKind = 'disgrace',
+    this.ambitionKind = 'power',
+    this.planVerb = '',
+    this.planTargetId,
+    this.planStep = 0,
+    this.planSteps = 0,
+    List<String>? secretIds,
+    Map<String, int>? traitWeights,
     this.power = 30,
     this.wealth = 20,
     this.health = 80,
@@ -121,7 +164,9 @@ class Person {
   })  : traits = traits ?? [],
         bonds = bonds ?? {},
         family = family ?? {},
-        memory = memory ?? [];
+        memory = memory ?? [],
+        secretIds = secretIds ?? [],
+        traitWeights = traitWeights ?? {};
 
   int age(int year) => year - birthYear;
 
@@ -165,6 +210,18 @@ class Person {
         'goalProgress': goalProgress,
         'secret': secret,
         'secretKnown': secretKnown,
+        'circle': circle,
+        'relation': relation,
+        'homeWardId': homeWardId,
+        'mood': mood,
+        'fearKind': fearKind,
+        'ambitionKind': ambitionKind,
+        'planVerb': planVerb,
+        'planTargetId': planTargetId,
+        'planStep': planStep,
+        'planSteps': planSteps,
+        'secretIds': secretIds,
+        'traitWeights': traitWeights,
         'power': power,
         'wealth': wealth,
         'health': health,
@@ -193,6 +250,19 @@ class Person {
         goalProgress: (json['goalProgress'] as num?)?.toInt() ?? 0,
         secret: json['secret'] as String? ?? '',
         secretKnown: (json['secretKnown'] as num?)?.toInt() ?? 0,
+        circle: json['circle'] as String? ?? 'politics',
+        relation: json['relation'] as String? ?? 'colleague',
+        homeWardId: json['homeWardId'] as String?,
+        mood: (json['mood'] as num?)?.toInt() ?? 50,
+        fearKind: json['fearKind'] as String? ?? 'disgrace',
+        ambitionKind: json['ambitionKind'] as String? ?? 'power',
+        planVerb: json['planVerb'] as String? ?? '',
+        planTargetId: json['planTargetId'] as String?,
+        planStep: (json['planStep'] as num?)?.toInt() ?? 0,
+        planSteps: (json['planSteps'] as num?)?.toInt() ?? 0,
+        secretIds: ((json['secretIds'] as List?) ?? const []).map((e) => e.toString()).toList(),
+        traitWeights: ((json['traitWeights'] as Map?) ?? const {})
+            .map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
         power: (json['power'] as num?)?.toInt() ?? 30,
         wealth: (json['wealth'] as num?)?.toInt() ?? 20,
         health: (json['health'] as num?)?.toInt() ?? 80,

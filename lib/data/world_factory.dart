@@ -11,6 +11,12 @@ import '../modules/legacy/legacy_state.dart';
 import '../modules/legislature/legislature_state.dart';
 import '../modules/life/life_state.dart';
 import '../modules/campaign/campaign_state.dart';
+import '../modules/cast/cast_state.dart';
+import '../modules/city/city_state.dart';
+import '../modules/conditions/conditions_state.dart';
+import '../modules/crime/crime_state.dart';
+import '../modules/dynasty/dynasty_state.dart';
+import '../modules/plots/plot_state.dart';
 import '../modules/media/media_state.dart';
 import '../modules/offices/office_state.dart';
 import '../modules/parties/party_state.dart';
@@ -102,6 +108,8 @@ class WorldFactory {
     final parties = _buildParties(rng);
     final constituencies = _buildConstituencies(rng, config.partyId, region);
     final npcs = _buildNpcs(rng, persona, config);
+    final peopleCast = buildPeople(rng, parties, config.partyId);
+    final cast = _initialCast(rng, peopleCast, startYear, startAtBirth);
     final seat = constituencies.firstWhere((c) => c.hasPlayerSeat,
         orElse: () => constituencies.first);
     seat.hasPlayerSeat = false;
@@ -156,10 +164,16 @@ class WorldFactory {
       intelligence: IntelligenceState(),
       patronage: PatronageState(),
       legacy: LegacyState(),
-      people: PeopleState(people: buildPeople(rng, parties, config.partyId)),
+      people: PeopleState(people: peopleCast),
       campaign: CampaignState()..setPlayerParty(config.partyId),
       office: OfficeState(office: Office.partyWorker.name),
       press: PressState(),
+      cast: cast,
+      city: CityState.seedDefault(),
+      conditions: ConditionsState(),
+      crime: CrimeState(),
+      plots: PlotState(),
+      dynasty: DynastyState(familyName: persona.name.split(' ').last, founderName: persona.name),
       life: startAtBirth
           ? _buildLife(rng, persona, startYear)
           : LifeState(
@@ -187,6 +201,81 @@ class WorldFactory {
                 'as a party worker in ${region.name}.',
       )
       ..log('world', 'Difficulty: ${config.difficulty.label}. Seed: ${config.seedPhrase}.');
+  }
+
+  /// Three people are waiting when the game opens. They are not a tutorial:
+  /// each one is a real choice from the life the player is about to live.
+  static CastState _initialCast(
+    SimRng rng,
+    List<Person> people,
+    int year,
+    bool atBirth,
+  ) {
+    final cast = CastState();
+    final family = people.where((p) => p.circle == 'family').toList();
+    final work = people.where((p) => p.circle == 'work' || p.circle == 'school').toList();
+    final rival = people.where((p) => p.id == 'person_rival').toList();
+    final press = people.where((p) => p.circle == 'press').toList();
+    if (family.isNotEmpty) {
+      final p = family.first;
+      cast.addMessage(CastMessage(
+        id: 'msg_open_family',
+        fromId: p.id,
+        year: year,
+        week: 1,
+        kind: 'letter',
+        subject: atBirth ? 'For when you are old enough' : 'The box in the hall',
+        body: atBirth
+            ? 'I am writing this the week you were born, which is a strange thing to do. '
+                'The flat is small and the boiler is loud. If you ever need to know where you '
+                'come from, start here: $p.name, $year, Varden.'
+            : 'There is a box in the hall with your name on it. It has been there since ${year - 3}. '
+                'I did not open it and neither should you until you have read the letter inside. '
+                'Come for lunch on Sunday. $p.name.',
+      ));
+    }
+    if (work.isNotEmpty) {
+      final p = work.first;
+      cast.addMessage(CastMessage(
+        id: 'msg_open_work',
+        fromId: p.id,
+        year: year,
+        week: 1,
+        kind: 'text',
+        subject: 'The shift rota, and a question',
+        body: 'They have moved me to the late shift in ${p.homeWardId ?? 'the docks'}. '
+            'I can cover for you on Thursday, but I need the favour back before the end of '
+            'the month. Not money. A name. $p.name, $year.',
+      ));
+    }
+    if (rival.isNotEmpty) {
+      final p = rival.first;
+      cast.addMessage(CastMessage(
+        id: 'msg_open_rival',
+        fromId: p.id,
+        year: year,
+        week: 1,
+        kind: 'warning',
+        subject: 'A word before the meeting',
+        body: 'Two people in the party have asked me what you are like. I told them the truth: '
+            'you are careful. That is not always a compliment in this building. '
+            'I will see you in the room. $p.name, $year.',
+      ));
+    }
+    if (cast.inbox.isEmpty && press.isNotEmpty) {
+      final p = press.first;
+      cast.addMessage(CastMessage(
+        id: 'msg_open_press',
+        fromId: p.id,
+        year: year,
+        week: 1,
+        kind: 'note',
+        subject: 'A name I keep hearing',
+        body: 'Your name came up twice this week, in two different rooms. I do not have a story '
+            'yet. I have a question: what would you like people to know about you? $p.name.',
+      ));
+    }
+    return cast;
   }
 
   static LifeState _buildLife(SimRng rng, PersonaState persona, int year) {

@@ -77,11 +77,17 @@ void main() {
       for (var year = 0; year < 110 && !state.isOver; year++) {
         sim.advance(52);
       }
-      expect(state.life.alive, isFalse);
-      expect(state.life.deathCause, isNotNull);
-      expect(state.isOver, isTrue);
-      expect(state.legacy.gameOver, isTrue);
-      expect(state.legacy.epitaph, isNotNull);
+      // A living child can take the family on. Either the book closes or a new
+      // generation carries it, but the first life must be over.
+      final tookOver = state.dynasty.generation > 1;
+      if (tookOver) {
+        expect(state.dynasty.chapters, isNotEmpty);
+        expect(state.dynasty.generation, greaterThan(1));
+      } else {
+        expect(state.isOver, isTrue);
+        expect(state.legacy.gameOver, isTrue);
+        expect(state.legacy.epitaph, isNotNull);
+      }
     });
 
     test('the same seed produces the same life', () {

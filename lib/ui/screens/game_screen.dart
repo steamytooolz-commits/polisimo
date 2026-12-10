@@ -15,6 +15,11 @@ import 'debug_bus_screen.dart';
 import 'election_screen.dart';
 import 'encyclopedia_screen.dart';
 import 'end_screen.dart';
+import 'inbox_screen.dart';
+import 'dirt_screen.dart';
+import 'city_screen.dart';
+import 'crime_screen.dart';
+import 'plots_screen.dart';
 import 'family_screen.dart';
 import 'life_timeline_screen.dart';
 import 'map_screen.dart';
@@ -83,6 +88,17 @@ class _GameScreenState extends State<GameScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Inbox',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const InboxScreen()),
+            ),
+            icon: Badge(
+              isLabelVisible: state.cast.unreadCount > 0,
+              label: Text('${state.cast.unreadCount}'),
+              child: const Icon(Icons.mail_outline),
+            ),
+          ),
+          IconButton(
             tooltip: 'Decisions',
             onPressed: () => showDecisionSheet(context),
             icon: Badge(
@@ -95,6 +111,26 @@ class _GameScreenState extends State<GameScreen> {
             tooltip: 'Menu',
             onSelected: (value) async {
               switch (value) {
+                case 'inbox':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const InboxScreen()),
+                  );
+                case 'dirt':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DirtScreen()),
+                  );
+                case 'city':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CityScreen()),
+                  );
+                case 'crime':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CrimeScreen()),
+                  );
+                case 'plots':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PlotsScreen()),
+                  );
                 case 'saves':
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const SavesScreen()),
@@ -162,6 +198,12 @@ class _GameScreenState extends State<GameScreen> {
               }
             },
             itemBuilder: (context) => const [
+              PopupMenuItem(value: 'end', child: Text('Career summary')),
+              PopupMenuItem(value: 'inbox', child: Text('Inbox')),
+              PopupMenuItem(value: 'dirt', child: Text('Dirt')),
+              PopupMenuItem(value: 'city', child: Text('City')),
+              PopupMenuItem(value: 'crime', child: Text('Crime')),
+              PopupMenuItem(value: 'plots', child: Text('Plots')),
               PopupMenuItem(value: 'family', child: Text('Family')),
               PopupMenuItem(value: 'school', child: Text('School')),
               PopupMenuItem(value: 'work', child: Text('Work')),
@@ -177,7 +219,6 @@ class _GameScreenState extends State<GameScreen> {
               PopupMenuItem(value: 'encyclopedia', child: Text('Encyclopedia')),
               PopupMenuItem(value: 'achievements', child: Text('Achievements')),
               PopupMenuItem(value: 'bus', child: Text('Event bus')),
-              PopupMenuItem(value: 'end', child: Text('Career summary')),
             ],
           ),
         ],

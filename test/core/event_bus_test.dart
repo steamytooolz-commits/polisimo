@@ -63,11 +63,11 @@ void main() {
 
     test('history is capped but totals keep counting', () {
       final bus = EventBus();
-      for (var i = 0; i < 700; i++) {
+      for (var i = 0; i < 1300; i++) {
         bus.emit(const SimEvent(EventTypes.weekAdvanced));
       }
-      expect(bus.history.length, lessThanOrEqualTo(600));
-      expect(bus.totalEmitted, 700);
+      expect(bus.history.length, lessThanOrEqualTo(1200));
+      expect(bus.totalEmitted, 1300);
       expect(bus.recent(5).length, 5);
     });
 

@@ -17,6 +17,12 @@ import '../../modules/media/media_state.dart';
 import '../../modules/parties/party_state.dart';
 import '../../modules/patronage/patronage_state.dart';
 import '../../modules/campaign/campaign_state.dart';
+import '../../modules/cast/cast_state.dart';
+import '../../modules/city/city_state.dart';
+import '../../modules/conditions/conditions_state.dart';
+import '../../modules/crime/crime_state.dart';
+import '../../modules/dynasty/dynasty_state.dart';
+import '../../modules/plots/plot_state.dart';
 import '../../modules/offices/office_state.dart';
 import '../../modules/people/people_state.dart';
 import '../../modules/persona/persona_state.dart';
@@ -82,6 +88,12 @@ class GameState {
   PressState press;
   MapState map;
   LifeState life;
+  CastState cast;
+  CityState city;
+  ConditionsState conditions;
+  CrimeState crime;
+  PlotState plots;
+  DynastyState dynasty;
 
   List<DecisionCard> pendingCards;
   List<ChronicleEntry> chronicle;
@@ -90,6 +102,9 @@ class GameState {
   List<String> storySeen;
   Map<String, Object?> rngStreams;
   int version;
+
+  /// Tick when an heir took over. Legacy uses it to keep the book open.
+  int heirTookOverTick = -1;
 
   GameState({
     required this.seed,
@@ -113,6 +128,12 @@ class GameState {
     PressState? press,
     MapState? map,
     LifeState? life,
+    CastState? cast,
+    CityState? city,
+    ConditionsState? conditions,
+    CrimeState? crime,
+    PlotState? plots,
+    DynastyState? dynasty,
     this.tick = 0,
     this.difficulty = Difficulty.normal,
     this.ironman = false,
@@ -129,13 +150,21 @@ class GameState {
         press = press ?? PressState(),
         map = map ?? MapState(),
         life = life ?? LifeState(birthYear: persona.birthYear),
+        cast = cast ?? CastState(),
+        city = city ?? CityState.seedDefault(),
+        conditions = conditions ?? ConditionsState(),
+        crime = crime ?? CrimeState(),
+        plots = plots ?? PlotState(),
+        dynasty = dynasty ?? DynastyState(),
         pendingCards = pendingCards ?? [],
         chronicle = chronicle ?? [],
         storySeen = storySeen ?? [],
         rngStreams = rngStreams ?? {};
 
   /// Save format version. Version 2 added the life sim and the living map.
-  static const int currentVersion = 2;
+  /// Version 3 adds the living cast, the city, conditions, crime, plots and
+  /// the dynasty.
+  static const int currentVersion = 3;
 
   int get year => clock.year;
   int get week => clock.week;
@@ -197,6 +226,12 @@ class GameState {
         'press': press.toJson(),
         'map': map.toJson(),
         'life': life.toJson(),
+        'cast': cast.toJson(),
+        'city': city.toJson(),
+        'conditions': conditions.toJson(),
+        'crime': crime.toJson(),
+        'plots': plots.toJson(),
+        'dynasty': dynasty.toJson(),
         'pendingCards': pendingCards.map((c) => c.toJson()).toList(),
         'chronicle': chronicle.map((c) => c.toJson()).toList(),
         'storySeen': storySeen,
@@ -229,6 +264,15 @@ class GameState {
       clock: clock,
       persona: persona,
       life: life,
+      cast: json['cast'] is Map ? CastState.fromJson(section('cast')) : CastState(),
+      city: json['city'] is Map ? CityState.fromJson(section('city')) : CityState.seedDefault(),
+      conditions: json['conditions'] is Map
+          ? ConditionsState.fromJson(section('conditions'))
+          : ConditionsState(),
+      crime: json['crime'] is Map ? CrimeState.fromJson(section('crime')) : CrimeState(),
+      plots: json['plots'] is Map ? PlotState.fromJson(section('plots')) : PlotState(),
+      dynasty:
+          json['dynasty'] is Map ? DynastyState.fromJson(section('dynasty')) : DynastyState(),
       relationships: RelationshipState.fromJson(section('relationships')),
       parties: PartyState.fromJson(section('parties')),
       elections: ElectionState.fromJson(section('elections')),
