@@ -10,7 +10,9 @@ import '../screens/school_screen.dart';
 import '../screens/work_screen.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/decision_sheet.dart';
 import '../widgets/game_scope.dart';
+import '../widgets/next_thing.dart';
 
 /// The life hub: who you are, how old, how healthy, who you love, what you do
 /// and what just happened. Politics is one panel inside it.
@@ -30,6 +32,10 @@ class LifeTab extends StatelessWidget {
       key: const Key('life-list'),
       padding: const EdgeInsets.only(bottom: 20),
       children: [
+        NextThing(
+          state: state,
+          onOpenDecisions: () => showDecisionSheet(context),
+        ),
         Panel(
           title: 'Your life',
           trailing: life.alive ? life.stage(state.year).label : 'Died at ${life.deathYear}',

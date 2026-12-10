@@ -44,6 +44,8 @@ class CrimeScreen extends StatelessWidget {
                   'Streetwise is ${state.persona.skill('streetwise')}.',
                   style: const TextStyle(fontSize: 12, height: 1.45, color: Colors.white70),
                 ),
+                if (plan == null)
+                  const EmptyNote('No job is in preparation. Pick one from the board below.'),
               ],
             ),
           ),
@@ -65,7 +67,7 @@ class CrimeScreen extends StatelessWidget {
                     plan.crewIds.isEmpty
                         ? 'Nobody. You are doing this alone.'
                         : plan.crewIds
-                            .map((id) => state.people.byId(id)?.name ?? 'Someone')
+                            .map((id) => state.people.byId(id)?.name ?? 'a name the file lost')
                             .join(', '),
                   ),
                   if (plan.ready) ...[
@@ -126,7 +128,7 @@ class CrimeScreen extends StatelessWidget {
           for (final job in CrimeModule.board)
             Panel(
               title: job.name,
-              trailing: '\$${job.payout}',
+              trailing: Fmt.money(job.payout),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -152,20 +154,21 @@ class CrimeScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (crime.history.isNotEmpty)
-            Panel(
-              title: 'What you have done',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final line in crime.history.reversed.take(8))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(line, style: const TextStyle(fontSize: 11.5, height: 1.35)),
-                    ),
-                ],
-              ),
+          Panel(
+            title: 'What you have done',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (crime.history.isEmpty)
+                  const EmptyNote('Nothing yet. The board is where a record starts.'),
+                for (final line in crime.history.reversed.take(8))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(line, style: const TextStyle(fontSize: 11.5, height: 1.35)),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );

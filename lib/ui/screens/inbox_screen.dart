@@ -54,7 +54,7 @@ class InboxScreen extends StatelessWidget {
           for (final message in messages)
             _MessageTile(
               message: message,
-              fromName: state.people.byId(message.fromId)?.name ?? 'Someone',
+              fromName: state.people.byId(message.fromId)?.name ?? 'a sender who did not sign',
               onRead: () {
                 controller.act('messageRead', {'messageId': message.id});
                 showToast(context, 'Marked as read.');

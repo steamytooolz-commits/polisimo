@@ -67,6 +67,28 @@ class CastMessage {
       );
 }
 
+/// One stop in a secret's journey. The week is 0 for older saves that only
+/// recorded the year.
+class SecretCarrier {
+  final String personId;
+  final int year;
+  final int week;
+
+  const SecretCarrier({required this.personId, required this.year, this.week = 0});
+
+  Map<String, Object?> toJson() => {
+        'personId': personId,
+        'year': year,
+        'week': week,
+      };
+
+  static SecretCarrier fromJson(Map<String, Object?> json) => SecretCarrier(
+        personId: json['personId'] as String? ?? '',
+        year: (json['year'] as num?)?.toInt() ?? 0,
+        week: (json['week'] as num?)?.toInt() ?? 0,
+      );
+}
+
 /// A fact somebody would rather keep quiet.
 class Secret {
   final String id;
@@ -85,6 +107,9 @@ class Secret {
   int pressure;
   int weeksAlive;
 
+  /// Who learned it, and in which week. The first stop is the original holder.
+  final List<SecretCarrier> carrierTrail;
+
   Secret({
     required this.id,
     required this.subjectId,
@@ -97,7 +122,10 @@ class Secret {
     this.exposed = false,
     this.pressure = 0,
     this.weeksAlive = 0,
-  }) : knownBy = knownBy ?? [];
+    List<SecretCarrier>? carrierTrail,
+  })  : knownBy = knownBy ?? [],
+        carrierTrail = carrierTrail ??
+            [SecretCarrier(personId: holderId, year: year)];
 
   int get worth => severity * 900;
 
@@ -115,6 +143,7 @@ class Secret {
         'exposed': exposed,
         'pressure': pressure,
         'weeksAlive': weeksAlive,
+        'carrierTrail': carrierTrail.map((c) => c.toJson()).toList(),
       };
 
   static Secret fromJson(Map<String, Object?> json) => Secret(
@@ -129,6 +158,11 @@ class Secret {
         exposed: json['exposed'] as bool? ?? false,
         pressure: (json['pressure'] as num?)?.toInt() ?? 0,
         weeksAlive: (json['weeksAlive'] as num?)?.toInt() ?? 0,
+        carrierTrail: json['carrierTrail'] is List
+            ? ((json['carrierTrail'] as List)
+                .map((e) => SecretCarrier.fromJson(Map<String, Object?>.from(e as Map)))
+                .toList())
+            : null,
       );
 }
 

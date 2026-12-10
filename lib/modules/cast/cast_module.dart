@@ -329,6 +329,9 @@ class CastModule extends SimModule {
         severity: 3,
         holderId: person.id,
         knownBy: [person.id],
+        carrierTrail: [
+          SecretCarrier(personId: person.id, year: ctx.year, week: ctx.week),
+        ],
       );
       ctx.cast.addSecret(secret);
       person.secretIds.add(secret.id);
@@ -398,16 +401,20 @@ class CastModule extends SimModule {
 
   void _leak(SimContext ctx, Person person, Person? target) {
     if (target == null) return;
-    final secret = Secret(
-      id: 'secret_leak_${ctx.tick}_${person.id}',
-      subjectId: target.id,
-      kind: 'leak',
-      text: '$person.name gave a reporter in $ctx.year a folder about ${target.name}.',
-      year: ctx.year,
-      severity: 2,
-      holderId: person.id,
-      knownBy: [person.id, 'press'],
-    );
+          final secret = Secret(
+        id: 'secret_leak_${ctx.tick}_${person.id}',
+        subjectId: target.id,
+        kind: 'leak',
+        text: '$person.name gave a reporter in $ctx.year a folder about ${target.name}.',
+        year: ctx.year,
+        severity: 2,
+        holderId: person.id,
+        knownBy: [person.id, 'press'],
+        carrierTrail: [
+          SecretCarrier(personId: person.id, year: ctx.year, week: ctx.week),
+          SecretCarrier(personId: 'press', year: ctx.year, week: ctx.week),
+        ],
+      );
     ctx.cast.addSecret(secret);
     person.secretIds.add(secret.id);
     ctx.media.scandalHeat = SimContext.clamp(ctx.media.scandalHeat + 5, 0, 100);
@@ -691,6 +698,11 @@ class CastModule extends SimModule {
               final listener = ctx.people.byId(next);
               if (listener != null) {
                 secret.knownBy.add(listener.id);
+                secret.carrierTrail.add(SecretCarrier(
+                  personId: listener.id,
+                  year: ctx.year,
+                  week: ctx.week,
+                ));
                 listener.mood = SimContext.clamp(listener.mood - secret.severity, 0, 100);
                 if (ctx.rng.chance(0.18)) {
                   ctx.note('${carrier.name} told ${listener.name} what they knew about '
@@ -713,6 +725,11 @@ class CastModule extends SimModule {
       final threshold = secret.subjectId == 'player' ? 26 : 58;
       if (secret.pressure >= threshold && ctx.rng.chance(secret.pressure / 220)) {
         secret.exposed = true;
+        secret.carrierTrail.add(SecretCarrier(
+          personId: 'press',
+          year: ctx.year,
+          week: ctx.week,
+        ));
         final subject = secret.subjectId == 'player'
             ? 'you'
             : (ctx.people.byId(secret.subjectId)?.name ?? 'someone');
@@ -844,6 +861,11 @@ class CastModule extends SimModule {
       severity: severity,
       holderId: holder?.id ?? 'press',
       knownBy: [if (holder != null) holder.id, 'press'],
+      carrierTrail: [
+        if (holder != null)
+          SecretCarrier(personId: holder.id, year: ctx.year, week: ctx.week),
+        SecretCarrier(personId: 'press', year: ctx.year, week: ctx.week),
+      ],
     );
     ctx.cast.addSecret(secret);
     if (holder != null) {

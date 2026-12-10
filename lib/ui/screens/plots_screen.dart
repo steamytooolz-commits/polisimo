@@ -163,7 +163,7 @@ class PlotsScreen extends StatelessWidget {
 
   String _name(GameState state, String id) {
     if (id == 'player') return 'You';
-    return state.people.byId(id)?.name ?? 'Someone';
+    return state.people.byId(id)?.name ?? 'a name the file lost';
   }
 
   String? _agentFor(GameState state, String targetId) {

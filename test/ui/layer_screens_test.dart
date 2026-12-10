@@ -42,6 +42,7 @@ void main() {
       playerName: 'Layer Tester',
       seedPhrase: 'layer-screens',
     ));
+    controller.state!.guideSeen = true;
     prepare?.call(controller);
     await tester.pumpWidget(
       GameScope(

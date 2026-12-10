@@ -108,6 +108,9 @@ class GameState {
   /// Tick when an heir took over. Legacy uses it to keep the book open.
   int heirTookOverTick = -1;
 
+  /// The four-card guide is shown once per new life.
+  bool guideSeen;
+
   GameState({
     required this.seed,
     required this.seedPhrase,
@@ -145,6 +148,7 @@ class GameState {
     List<ChronicleEntry>? chronicle,
     List<String>? storySeen,
     Map<String, Object?>? rngStreams,
+    this.guideSeen = false,
     this.version = currentVersion,
   })  : clock = clock ?? GameClock(),
         people = people ?? PeopleState(),
@@ -167,8 +171,9 @@ class GameState {
 
   /// Save format version. Version 2 added the life sim and the living map.
   /// Version 3 adds the living cast, the city, conditions, crime, plots and
-  /// the dynasty. Version 4 adds the syndicate and skill milestones.
-  static const int currentVersion = 4;
+  /// the dynasty. Version 4 adds the syndicate and skill milestones. Version 5
+  /// adds the secret carrier trail, the police witness path and the first-run guide.
+  static const int currentVersion = 5;
 
   int get year => clock.year;
   int get week => clock.week;
@@ -241,6 +246,7 @@ class GameState {
         'chronicle': chronicle.map((c) => c.toJson()).toList(),
         'storySeen': storySeen,
         'rngStreams': rngStreams,
+        'guideSeen': guideSeen,
       };
 
   String toJsonString() => jsonEncode(toJson());
@@ -307,6 +313,8 @@ class GameState {
           .toList(),
       storySeen: ((json['storySeen'] as List?) ?? const []).map((e) => e.toString()).toList(),
       rngStreams: Map<String, Object?>.from((json['rngStreams'] as Map?) ?? const {}),
+      // A save from before the guide is an existing life, not a first run.
+      guideSeen: version < 5 ? true : (json['guideSeen'] as bool? ?? false),
     );
   }
 

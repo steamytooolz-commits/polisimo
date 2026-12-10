@@ -41,6 +41,7 @@ void main() {
     final controller = GameController(SaveService(MemorySaveStore()));
     if (startGame) {
       await controller.newGame(const NewGameConfig(playerName: 'Test Candidate', seedPhrase: 'phone-layout'));
+      controller.state!.guideSeen = true;
     }
     prepare?.call(controller);
     await tester.pumpWidget(
@@ -233,6 +234,7 @@ void main() {
         playerName: 'Back Tester',
         seedPhrase: 'back-button',
       ));
+      controller.state!.guideSeen = true;
       controller.state!.pendingCards.add(const DecisionCard(
         id: 'card_back',
         module: 'persona',

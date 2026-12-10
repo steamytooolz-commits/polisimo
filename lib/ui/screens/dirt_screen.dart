@@ -55,8 +55,9 @@ class DirtScreen extends StatelessWidget {
           for (final secret in known)
             _SecretTile(
               secret: secret,
-              subject: state.people.byId(secret.subjectId)?.name ?? 'Someone',
+              subject: state.people.byId(secret.subjectId)?.name ?? 'a name the file lost',
               knownBy: _peopleWhoKnow(state, secret),
+              trail: _trail(state, secret),
               onBlackmail: () {
                 controller.act('blackmailSecret', {'secretId': secret.id});
                 showToast(context, 'You made the call.');
@@ -91,6 +92,18 @@ class DirtScreen extends StatelessWidget {
                             'pressure ${secret.pressure}/100 · known by ${_peopleWhoKnow(state, secret)}',
                             style: const TextStyle(fontSize: 11, color: kCrimson),
                           ),
+                          if (_trail(state, secret).isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            for (final stop in _trail(state, secret).take(6))
+                              Text(
+                                stop,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Colors.white54,
+                                  height: 1.35,
+                                ),
+                              ),
+                          ],
                           const SizedBox(height: 6),
                           ActionWrap([
                             SmallAction('Buy silence', onPressed: () {
@@ -123,7 +136,7 @@ class DirtScreen extends StatelessWidget {
                 else
                   for (final lever in leverage)
                     KeyValueRow(
-                      state.people.byId(lever.holderId)?.name ?? 'Someone',
+                      state.people.byId(lever.holderId)?.name ?? 'a name the file lost',
                       '${lever.power} power · from ${lever.year}',
                       valueColor: kGold,
                     ),
@@ -146,7 +159,21 @@ class DirtScreen extends StatelessWidget {
       final person = state.people.byId(id);
       if (person != null) names.add(person.name);
     }
-    return names.isEmpty ? 'nobody' : names.take(3).join(', ');
+    if (names.isEmpty) return 'nobody';
+    if (names.length <= 3) return names.join(', ');
+    return '${names.take(3).join(', ')} and ${names.length - 3} more';
+  }
+
+  List<String> _trail(dynamic state, Secret secret) {
+    final out = <String>[];
+    for (final stop in secret.carrierTrail) {
+      final name = stop.personId == 'press'
+          ? 'the press'
+          : (state.people.byId(stop.personId)?.name ?? 'a person now gone');
+      final when = stop.week > 0 ? '${stop.year} W${stop.week}' : '${stop.year}';
+      out.add('$when · $name');
+    }
+    return out;
   }
 }
 
@@ -154,6 +181,7 @@ class _SecretTile extends StatelessWidget {
   final Secret secret;
   final String subject;
   final String knownBy;
+  final List<String> trail;
   final VoidCallback onBlackmail;
   final VoidCallback onExpose;
 
@@ -161,6 +189,7 @@ class _SecretTile extends StatelessWidget {
     required this.secret,
     required this.subject,
     required this.knownBy,
+    required this.trail,
     required this.onBlackmail,
     required this.onExpose,
   });
@@ -179,6 +208,18 @@ class _SecretTile extends StatelessWidget {
             'Known by: $knownBy. Pressure: ${secret.pressure}/100.',
             style: const TextStyle(fontSize: 11, color: Colors.white54, height: 1.4),
           ),
+          if (trail.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              'How it travelled',
+              style: TextStyle(fontSize: 10, color: kGold.withValues(alpha: 0.8)),
+            ),
+            for (final stop in trail.take(8))
+              Text(
+                stop,
+                style: const TextStyle(fontSize: 10.5, color: Colors.white54, height: 1.35),
+              ),
+          ],
           const SizedBox(height: 6),
           Text(
             'Worth about \$${secret.worth}. A blackmail costs their goodwill. '

@@ -46,6 +46,9 @@ class SyndicateModule extends SimModule {
     if (ctx.week % 4 == 0) {
       _loyalty(ctx, group);
     }
+    if (!group.joined && group.reportFiled && group.policeAid < 3 && ctx.rng.chance(0.06)) {
+      _policeRetaliation(ctx, group);
+    }
     if (group.atWar && ctx.week % 3 == 0) {
       _skirmish(ctx, group);
     }
@@ -134,11 +137,33 @@ class SyndicateModule extends SimModule {
         cause: 'pressure that had to go somewhere');
   }
 
+  void _policeRetaliation(SimContext ctx, SyndicateState group) {
+    final boss = ctx.people.byId(group.bossId);
+    if (boss == null || !boss.alive) return;
+    if (ctx.rng.chance(0.5)) {
+      ctx.persona.cash = (ctx.persona.cash - 700).clamp(0, 999999999);
+      ctx.note('${boss.name} sent someone to your door. The repair bill was \$700.',
+          cause: 'a statement with your name on it');
+    } else {
+      ctx.persona.health = SimContext.clamp(ctx.persona.health - 4, 0, 100);
+      ctx.state.life.health = SimContext.clamp(ctx.state.life.health - 4, 0, 100);
+      ctx.note('Two men from the ${group.name} caught you on Pellham Street. You were lucky.',
+          cause: 'a statement with your name on it');
+    }
+    boss.threat = SimContext.clamp(boss.threat + 6, 0, 100);
+  }
+
   @override
   bool handleAction(SimContext ctx, String action, Map<String, Object?> args) {
     switch (action) {
       case 'joinSyndicate':
         return _join(ctx);
+      case 'reportCrew':
+        return _reportCrew(ctx);
+      case 'aidDetective':
+        return _aidDetective(ctx);
+      case 'claimReward':
+        return _claimReward(ctx);
       case 'takeTerritory':
         return _takeTerritory(ctx, args);
       case 'challengeBoss':
@@ -152,9 +177,141 @@ class SyndicateModule extends SimModule {
     }
   }
 
+  bool _reportCrew(SimContext ctx) {
+    final group = ctx.syndicate;
+    if (group.policeAid >= 3) {
+      ctx.note('The file is already closed. Collect the reward.');
+      return true;
+    }
+    if (group.reportFiled) {
+      ctx.note('You already gave a statement. Work with the detective first.');
+      return true;
+    }
+    final pool = ctx.people.living
+        .where((p) => p.circle == 'crime' && p.threat > 25)
+        .toList()
+      ..sort((a, b) => b.threat.compareTo(a.threat));
+    if (pool.isEmpty) {
+      ctx.note('You have no crew to report. The street is quiet.');
+      return true;
+    }
+    final boss = pool.first;
+    group
+      ..bossId = boss.id
+      ..reportFiled = true
+      ..policeAid = 1
+      ..policePressure = SimContext.clamp(group.policePressure + 12, 0, 100);
+    group.history.add('${ctx.year}: reported the ${group.name} to the police.');
+    final detectives = ctx.people.living.where((p) => p.circle == 'law').toList();
+    final detective = detectives.isEmpty ? null : ctx.rng.pick(detectives);
+    if (detective != null) {
+      detective.opinion = SimContext.clamp(detective.opinion + 18, -100, 100);
+      ctx.cast.addMessage(CastMessage(
+        id: 'msg_police_${ctx.tick}',
+        fromId: detective.id,
+        year: ctx.year,
+        week: ctx.week,
+        kind: 'note',
+        subject: 'Your statement',
+        body: 'We have your statement about the ${group.name}. It is not enough on its own. '
+            'Come back and help us build the file. Do not talk to that street. '
+            'Detective ${detective.name}, ${ctx.year}.',
+      ));
+    }
+    // Do not overwrite a case the player is already fighting.
+    ctx.crime.caseFile ??= CrimeCase(
+      id: 'police_case_${ctx.tick}',
+      title: 'the ${group.name}',
+      detectiveId: detective?.id ?? '',
+      evidence: 28,
+    );
+    boss
+      ..opinion = SimContext.clamp(boss.opinion - 60, -100, 100)
+      ..threat = SimContext.clamp(boss.threat + 12, 0, 100);
+    boss.remember(MemoryEntry(
+      year: ctx.year,
+      week: ctx.week,
+      text: 'You went to the police about the ${group.name} in ${ctx.year}.',
+      delta: -60,
+      kind: 'betrayal',
+    ));
+    if (boss.threat > 45 && ctx.rng.chance(0.35)) {
+      ctx.persona.health = SimContext.clamp(ctx.persona.health - 4, 0, 100);
+      ctx.state.life.health = SimContext.clamp(ctx.state.life.health - 4, 0, 100);
+      ctx.note('${boss.name} heard about the statement before the week ended. Your ribs remember.',
+          cause: 'a report that travelled faster than the police');
+    }
+    ctx.note('You reported the ${group.name}. The police have a file and the street has a rumour.',
+        cause: 'a citizen who chose a side');
+    return true;
+  }
+
+  bool _aidDetective(SimContext ctx) {
+    final group = ctx.syndicate;
+    if (!group.reportFiled || group.policeAid >= 3) {
+      ctx.note('There is no open file for you to help with.');
+      return true;
+    }
+    if (ctx.persona.influence < 2) {
+      ctx.note('Working the file takes two influence and a free afternoon.');
+      return true;
+    }
+    ctx.persona.influence -= 2;
+    final chance = 0.5 + ctx.persona.skill('street') / 250;
+    if (ctx.rng.chance(chance)) {
+      group.policeAid += 1;
+      ctx.crime.caseFile?.evidence =
+          SimContext.clamp((ctx.crime.caseFile?.evidence ?? 30) + 18, 0, 100);
+      ctx.note('You gave the detective a name and a date. The file is stronger.',
+          cause: 'a witness who kept the receipts');
+      if (group.policeAid >= 3) {
+        group.rewardReady = true;
+        group.history.add('${ctx.year}: the ${group.name} was taken apart by the police.');
+        final boss = ctx.people.byId(group.bossId);
+        if (boss != null) {
+          boss.alive = false;
+          ctx.crime.caseFile?.resolved = true;
+          ctx.crime.caseFile?.outcome = 'The crew was broken by a witness.';
+        }
+        ctx.unlock('police_witness', 'Brought down a crew from the outside');
+        ctx.note('The ${group.name} was taken apart. The detective says there is a reward.',
+            cause: 'three statements and a date');
+      }
+    } else {
+      final boss = ctx.people.byId(group.bossId);
+      if (boss != null) boss.threat = SimContext.clamp(boss.threat + 8, 0, 100);
+      ctx.persona.health = SimContext.clamp(ctx.persona.health - 3, 0, 100);
+      ctx.state.life.health = SimContext.clamp(ctx.state.life.health - 3, 0, 100);
+      ctx.note('The meeting was watched. You lost blood and the file did not move.',
+          cause: 'a detective who was followed');
+    }
+    return true;
+  }
+
+  bool _claimReward(SimContext ctx) {
+    final group = ctx.syndicate;
+    if (!group.rewardReady || group.rewardPaid) {
+      ctx.note('There is no reward waiting.');
+      return true;
+    }
+    group
+      ..rewardReady = false
+      ..rewardPaid = true;
+    ctx.persona.cash += 7500;
+    ctx.persona.approval = SimContext.clamp(ctx.persona.approval + 2, 0, 100);
+    group.history.add('${ctx.year}: collected the witness reward.');
+    ctx.note('You collected \$7,500 and a receipt with your name on it.',
+        cause: 'the price of a statement');
+    return true;
+  }
+
   bool _join(SimContext ctx) {
     final group = ctx.syndicate;
     if (group.joined) return true;
+    if (group.reportFiled) {
+      ctx.note('You already gave a statement. The ${group.name} will not take you now.');
+      return true;
+    }
     final eligible = ctx.crime.jobsDone > 0 ||
         ctx.persona.inPrison ||
         ctx.crime.caseFile != null ||

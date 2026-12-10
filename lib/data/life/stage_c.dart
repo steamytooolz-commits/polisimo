@@ -497,4 +497,26 @@ final List<LifeEventDef> stageCEvents = [
     o('Run for it', 'Do not miss it.', 'You caught it at the lights and the driver waited. You got home at midnight.', {'life.health': -2, 'life.happiness': 2, 'life.money': -3}),
     o('Walk home', 'Save the fare.', 'You walked four miles and got in at one. The street was quiet and the sky was clear.', {'life.health': -3, 'life.happiness': 1}),
   ], tags: ['urban']),
+
+  // ------------------------------------------------------------ first years
+  e('sc_b_nursery_door', 'The nursery door', 'Your mother leaves you at the nursery on Pellham Street on a Monday in September. The door is green and the room is loud.', 3, 4, [
+    o('Hold her hand and go in', 'Do not let go yet.', 'She stayed for ten minutes and then you let go first. The green door was not so bad.', {'life.happiness': 2, 'life.smarts': 1}),
+    o('Cry until she stays', 'Make her stay.', 'She stayed the morning and the staff remembered you as the child who cried.', {'life.happiness': 1, 'life.reputation': -1}),
+    o('Walk in alone', 'Show them.', 'You found a box of bricks and did not look back. Your mother cried in the corridor.', {'life.happiness': 2, 'life.reputation': 2, 'life.smarts': 1}),
+  ], tags: ['child']),
+  e('sc_b_lost_coat', 'The lost coat', 'Your coat goes missing at the nursery on Ash Row on 14 November. The other child is wearing it and says it is theirs.', 4, 5, [
+    o('Tell the teacher', 'Let an adult decide.', 'The teacher found your name in the collar. The other child had to give it back.', {'life.reputation': 1, 'life.smarts': 1}),
+    o('Take it back', 'Do it yourself.', 'You pulled it off the hook and the other child pushed you. Both of you sat out the afternoon.', {'life.reputation': -1, 'life.health': -1, 'life.happiness': 1}),
+    o('Let them keep it', 'Avoid the fight.', 'You walked home cold. Your mother bought a new coat and asked why you had not said.', {'life.happiness': -1, 'life.health': -1}),
+  ], tags: ['child', 'poor']),
+  e('sc_b_first_school', 'The first day at Varden Primary', 'The first day at Varden Primary is 3 September. Your mother walks you to the gate and the bell rings before you are ready.', 5, 6, [
+    o('Wave and go in', 'Start the day.', 'You found a desk by the window and a boy called Tomas who shared his pencil.', {'life.happiness': 3, 'life.smarts': 1, 'life.reputation': 1}),
+    o('Ask her to come in', 'One more minute.', 'She came to the classroom door. The teacher was kind and the other children watched.', {'life.happiness': 1, 'life.reputation': -1}),
+    o('Run to the playground', 'Be first.', 'You were first on the slide and last to the classroom. The teacher wrote your name on the board.', {'life.happiness': 2, 'life.health': -1, 'life.reputation': 1}),
+  ], tags: ['child', 'school']),
+  e('sc_b_birthday_cake', 'The birthday cake', 'Your birthday is on 8 February. The cake is small and there are four candles and one chair for a neighbour who has not come.', 4, 6, [
+    o('Wait for the neighbour', 'Leave the chair.', 'They came late with a wrapped book. You remembered the book longer than the cake.', {'life.happiness': 3, 'life.reputation': 1}),
+    o('Blow out the candles now', 'Do not wait.', 'You had the cake and the neighbour arrived after the plates were cleared.', {'life.happiness': 2, 'life.reputation': -1}),
+    o('Save them a slice', 'Think of them.', 'They ate it standing in the hall and told you about the street before you were born.', {'life.happiness': 2, 'life.smarts': 1, 'life.reputation': 1}),
+  ], tags: ['child']),
 ];

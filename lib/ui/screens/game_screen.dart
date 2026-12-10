@@ -8,6 +8,7 @@ import '../tabs/politics_tab.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/decision_sheet.dart';
+import '../widgets/first_run_guide.dart';
 import '../widgets/game_scope.dart';
 import 'achievements_screen.dart';
 import 'campaign_screen.dart';
@@ -44,6 +45,24 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showGuideOnce());
+  }
+
+  void _showGuideOnce() {
+    if (!mounted) return;
+    final state = GameScope.read(context).state;
+    if (state == null || state.guideSeen) return;
+    state.guideSeen = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const FirstRunGuide(),
+    );
+  }
 
   void _advanceWeek() {
     final controller = GameScope.read(context);

@@ -51,6 +51,13 @@ class SyndicateState {
   List<String> history;
   int weeksActive;
 
+  /// The police path for a player who never joined. 0 means no statement,
+  /// 3 means enough evidence to take the crew down.
+  int policeAid;
+  bool reportFiled;
+  bool rewardReady;
+  bool rewardPaid;
+
   SyndicateState({
     this.joined = false,
     this.name = 'The Kestrel crew',
@@ -64,6 +71,10 @@ class SyndicateState {
     List<SyndicateMember>? members,
     List<String>? history,
     this.weeksActive = 0,
+    this.policeAid = 0,
+    this.reportFiled = false,
+    this.rewardReady = false,
+    this.rewardPaid = false,
   })  : territory = territory ?? [],
         members = members ?? [],
         history = history ?? [];
@@ -96,6 +107,10 @@ class SyndicateState {
         'members': members.map((m) => m.toJson()).toList(),
         'history': history,
         'weeksActive': weeksActive,
+        'policeAid': policeAid,
+        'reportFiled': reportFiled,
+        'rewardReady': rewardReady,
+        'rewardPaid': rewardPaid,
       };
 
   static SyndicateState fromJson(Map<String, Object?> json) => SyndicateState(
@@ -113,5 +128,9 @@ class SyndicateState {
             .toList(),
         history: ((json['history'] as List?) ?? const []).map((e) => e.toString()).toList(),
         weeksActive: (json['weeksActive'] as num?)?.toInt() ?? 0,
+        policeAid: (json['policeAid'] as num?)?.toInt() ?? 0,
+        reportFiled: json['reportFiled'] as bool? ?? false,
+        rewardReady: json['rewardReady'] as bool? ?? false,
+        rewardPaid: json['rewardPaid'] as bool? ?? false,
       );
 }

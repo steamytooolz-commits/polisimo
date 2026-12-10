@@ -149,6 +149,8 @@ void main() {
       final sim = makeSim(state);
       sim.advance(8);
       expect(secret.pressure, greaterThan(0));
+      expect(secret.carrierTrail.length, greaterThan(1));
+      expect(secret.carrierTrail.any((c) => c.week > 0), isTrue);
       expect(secret.knownBy.length + (secret.exposed ? 1 : 0), greaterThanOrEqualTo(holders));
       expect(state.cast.secrets.any((s) => s.id == 'spread_test'), isTrue);
     });
@@ -166,6 +168,26 @@ void main() {
       expect(state.syndicate.history, isNotEmpty);
     });
 
+    test('a player outside the crew can report it and collect the reward', () {
+      final state = makeWorld(seed: 'police-path');
+      state.persona.influence = 100;
+      state.persona.skills['street'] = 100;
+      final sim = makeSim(state);
+      sim.perform('reportCrew');
+      expect(state.syndicate.reportFiled, isTrue);
+      expect(state.syndicate.policeAid, 1);
+      expect(state.crime.caseFile, isNotNull);
+      for (var i = 0; i < 30 && !state.syndicate.rewardReady; i++) {
+        sim.perform('aidDetective');
+      }
+      expect(state.syndicate.policeAid, 3);
+      expect(state.syndicate.rewardReady, isTrue);
+      final before = state.persona.cash;
+      sim.perform('claimReward');
+      expect(state.persona.cash, before + 7500);
+      expect(state.syndicate.rewardPaid, isTrue);
+    });
+
     test('an activity spends money and raises its track', () {
       final state = makeWorld(seed: 'activity');
       state.persona.cash = 5000;
@@ -177,7 +199,7 @@ void main() {
     });
   });
 
-  group('save version four', () {
+  group('save version five', () {
     test('a version two save is migrated with a city and a cast', () {
       final state = makeWorld(seed: 'migrate-v2');
       final json = state.toJson();
@@ -205,6 +227,18 @@ void main() {
       expect(loaded.syndicate.rank, 0);
       expect(loaded.syndicate.territory, isEmpty);
       expect(loaded.persona.skill('fitness'), greaterThan(0));
+    });
+
+    test('a version four save keeps its life and closes the guide', () {
+      final state = makeWorld(seed: 'migrate-v4');
+      final json = state.toJson();
+      json['version'] = 4;
+      json.remove('guideSeen');
+      final loaded = GameState.fromJson(json);
+      expect(loaded.guideSeen, isTrue);
+      expect(loaded.version, GameState.currentVersion);
+      expect(loaded.syndicate.policeAid, 0);
+      expect(loaded.syndicate.reportFiled, isFalse);
     });
 
     test('a newer save is rejected', () {

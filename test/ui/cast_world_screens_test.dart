@@ -13,6 +13,7 @@ import 'package:polisim/ui/screens/inbox_screen.dart';
 import 'package:polisim/ui/screens/plots_screen.dart';
 import 'package:polisim/ui/screens/syndicate_screen.dart';
 import 'package:polisim/ui/theme.dart';
+import 'package:polisim/ui/widgets/first_run_guide.dart';
 import 'package:polisim/ui/widgets/game_scope.dart';
 
 const _sizes = <String, Size>{
@@ -91,6 +92,19 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       }
+    }
+  }
+
+  for (final size in _sizes.entries) {
+    for (final scale in const [1.0, 1.5]) {
+      testWidgets('First-run guide - ${size.key} @ ${scale}x', (tester) async {
+        await pump(tester, size.value, scale, const FirstRunGuide());
+        expect(find.text('The year button'), findsOneWidget);
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+        expect(find.text('The Inbox'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 

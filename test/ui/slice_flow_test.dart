@@ -31,6 +31,11 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Ada Voss');
     await tester.tap(find.text('Enter politics'));
     await tester.pumpAndSettle();
+    // The first-run guide opens once. The slice skips it and gets to work.
+    if (find.text('Skip').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+    }
 
     // 2. Main game screen with the weekly action.
     expect(find.text('Next year'), findsOneWidget);

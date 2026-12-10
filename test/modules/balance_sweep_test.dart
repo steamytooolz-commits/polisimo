@@ -82,43 +82,83 @@ void main() {
     expect(maxMessages, lessThanOrEqualTo(80));
   }, timeout: const Timeout(Duration(minutes: 9)));
 
-  test('twenty active criminal lives show the real prison risk', () {
+  test('legal work and crime pay differently over twenty pairs of lives', () {
+    var legalCash = 0;
+    var crimeCash = 0;
+    var legalAt30 = 0;
+    var crimeAt30 = 0;
+    var legalDeaths = 0;
+    var crimeDeaths = 0;
     var prison = 0;
-    var cash = 0;
-    for (var seed = 0; seed < 20; seed++) {
-      final state = makeWorld(seed: 'crime-sweep-$seed', startAtBirth: true);
-      state.persona.skills['streetwise'] = 60;
-      state.persona.cash = 2000;
-      final sim = makeSim(state);
-      var everInPrison = false;
-      for (var year = 0; year < 45 && !state.isOver; year++) {
-        if (state.persona.age(state.year) >= 18 && state.crime.plan == null) {
-          sim.perform('startCrime', {
-            'jobId': state.persona.skill('streetwise') > 35 ? 'smuggle' : 'pickpocket',
-            'approach': 'quiet',
-          });
-          sim.advance(3);
-          sim.perform('executeCrime');
-        }
-        sim.advance(49);
-        if (state.persona.inPrison) everInPrison = true;
-        if (state.pendingCards.isNotEmpty) {
-          for (final card in List.of(state.pendingCards)) {
-            if (card.options.isEmpty) {
-              sim.discardCard(card.id);
-            } else {
-              final result = sim.resolveCard(card.id, card.options.first.id);
-              if (!result.applied) sim.discardCard(card.id);
-            }
-          }
+
+    void answerAll(dynamic sim, dynamic state) {
+      if (state.pendingCards.isEmpty) return;
+      for (final card in List.of(state.pendingCards)) {
+        if (card.options.isEmpty) {
+          sim.discardCard(card.id);
+        } else {
+          final result = sim.resolveCard(card.id, card.options.first.id);
+          if (!result.applied) sim.discardCard(card.id);
         }
       }
-      if (everInPrison) prison++;
-      cash += state.persona.cash;
     }
+
+    for (var seed = 0; seed < 20; seed++) {
+      // A legal life: one steady job from 18, no crime.
+      final legal = makeWorld(seed: 'pair-$seed', startAtBirth: true);
+      final legalSim = makeSim(legal);
+      var legalStarted = false;
+      for (var year = 0; year < 45 && !legal.isOver; year++) {
+        if (!legalStarted && legal.life.age(legal.year) >= 18) {
+          legalStarted = true;
+          legal.life
+            ..employed = true
+            ..job = 'Warehouse shift'
+            ..salary = 16000
+            ..home = 'rented flat';
+        }
+        legalSim.advance(52);
+        answerAll(legalSim, legal);
+        if (legal.life.age(legal.year) == 30) legalAt30 += legal.persona.cash;
+      }
+      legalCash += legal.persona.cash;
+      if (!legal.life.alive) legalDeaths++;
+
+      // A criminal life: the same seed, no legal wage, a job every year.
+      final crime = makeWorld(seed: 'pair-$seed', startAtBirth: true);
+      crime.persona.skills['streetwise'] = 60;
+      crime.persona.cash = 2000;
+      final crimeSim = makeSim(crime);
+      var everInPrison = false;
+      for (var year = 0; year < 45 && !crime.isOver; year++) {
+        if (crime.persona.age(crime.year) >= 18 && crime.crime.plan == null) {
+          crimeSim.perform('startCrime', {
+            'jobId': crime.persona.skill('streetwise') > 35 ? 'smuggle' : 'pickpocket',
+            'approach': 'quiet',
+          });
+          crimeSim.advance(3);
+          crimeSim.perform('executeCrime');
+          crimeSim.advance(49);
+        } else {
+          crimeSim.advance(52);
+        }
+        answerAll(crimeSim, crime);
+        if (crime.persona.inPrison) everInPrison = true;
+        if (crime.life.age(crime.year) == 30) crimeAt30 += crime.persona.cash;
+      }
+      crimeCash += crime.persona.cash;
+      if (!crime.life.alive) crimeDeaths++;
+      if (everInPrison) prison++;
+    }
+
     // ignore: avoid_print
-    print('CRIME lives=20 prison=${(100 * prison / 20).round()}% avgCash=${cash ~/ 20}');
+    print('COMPARE legal avgCash=${legalCash ~/ 20} cashAt30=${legalAt30 ~/ 20} '
+        'deaths=$legalDeaths/20 | crime avgCash=${crimeCash ~/ 20} '
+        'cashAt30=${crimeAt30 ~/ 20} deaths=$crimeDeaths/20 '
+        'prison=${(100 * prison / 20).round()}%');
     expect(prison, greaterThan(0));
     expect(prison, lessThan(20));
-  }, timeout: const Timeout(Duration(minutes: 6)));
+    expect(legalCash, greaterThan(-200000));
+    expect(crimeCash, greaterThan(-200000));
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }
